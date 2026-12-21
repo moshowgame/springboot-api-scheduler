@@ -20,10 +20,15 @@ public class AuthInterceptor implements HandlerInterceptor {
 
     @Override
     public boolean preHandle(HttpServletRequest request, HttpServletResponse response, Object handler) throws Exception {
+        // 去掉 context-path，仅保留应用内路径，确保 server.servlet.context-path 配置后鉴权仍然生效
         String requestURI = request.getRequestURI();
+        String contextPath = request.getContextPath();
+        String path = contextPath != null && !contextPath.isEmpty() && requestURI.startsWith(contextPath)
+                ? requestURI.substring(contextPath.length())
+                : requestURI;
 
         // 允许匿名访问的路径
-        if (isPublicPath(requestURI)) {
+        if (isPublicPath(path)) {
             return true;
         }
 
@@ -33,17 +38,20 @@ public class AuthInterceptor implements HandlerInterceptor {
             return true;
         }
 
+        // 跳转地址必须带 context-path，否则部署到子路径时会跳到域名根目录
+        String loginUrl = contextPath + "/login";
+
         // 未登录：HTMX 请求
         if ("true".equals(request.getHeader("HX-Request"))) {
             response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
-            response.setHeader("HX-Redirect", "/login");
+            response.setHeader("HX-Redirect", loginUrl);
             return false;
         }
 
         // 未登录：浏览器页面请求 -> 跳转登录页
         String accept = request.getHeader("Accept");
         if (accept != null && accept.contains("text/html")) {
-            response.sendRedirect("/login");
+            response.sendRedirect(loginUrl);
             return false;
         }
 

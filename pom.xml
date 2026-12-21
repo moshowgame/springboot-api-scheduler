@@ -12,14 +12,18 @@
     <properties>
         <maven.compiler.source>17</maven.compiler.source>
         <maven.compiler.target>17</maven.compiler.target>
+        <maven.compiler.release>17</maven.compiler.release>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
-        <spring-boot.version>3.5.8</spring-boot.version>
-        <mybatis.version>3.5.19</mybatis.version>
-        <mybatis-spring-boot.version>3.0.3</mybatis-spring-boot.version>
-        <okhttp.version>4.12.0</okhttp.version>
-        <fastjson2.version>2.0.60</fastjson2.version>
+        <spring-boot.version>4.2.1</spring-boot.version>
+        <mybatis.version>3.6.0</mybatis.version>
+        <mybatis-spring-boot.version>4.1.0</mybatis-spring-boot.version>
+        <okhttp.version>5.5.1</okhttp.version>
+        <fastjson2.version>2.0.66</fastjson2.version>
         <lombok.version>1.18.48</lombok.version>
-        <postgresql.version>42.7.11</postgresql.version>
+        <postgresql.version>42.7.15</postgresql.version>
+        <jasypt.version>6.0.0</jasypt.version>
+        <maven-compiler-plugin.version>3.16.0</maven-compiler-plugin.version>
+        <maven-surefire-plugin.version>3.7.0</maven-surefire-plugin.version>
     </properties>
 
     <repositories>
@@ -123,17 +127,11 @@
             <artifactId>spring-boot-starter-actuator</artifactId>
         </dependency>
 
-        <!-- Spring Boot Starter Web -->
+        <!-- Spring Boot Starter Web (Spring Boot 4 起 Web MVC 使用独立 starter) -->
         <dependency>
             <groupId>org.springframework.boot</groupId>
-            <artifactId>spring-boot-starter-web</artifactId>
+            <artifactId>spring-boot-starter-webmvc</artifactId>
             <version>${spring-boot.version}</version>
-            <exclusions>
-                <exclusion>
-                    <groupId>org.springframework.boot</groupId>
-                    <artifactId>spring-boot-starter-logging</artifactId>
-                </exclusion>
-            </exclusions>
         </dependency>
 
         <!-- Spring Boot Starter Thymeleaf -->
@@ -143,10 +141,10 @@
             <version>${spring-boot.version}</version>
         </dependency>
 
-        <!-- Spring Boot Starter Log4j2 -->
+        <!-- Logback（替代已移除的 Log4j2） -->
         <dependency>
             <groupId>org.springframework.boot</groupId>
-            <artifactId>spring-boot-starter-log4j2</artifactId>
+            <artifactId>spring-boot-starter-logging</artifactId>
             <version>${spring-boot.version}</version>
         </dependency>
 
@@ -174,7 +172,8 @@
         <!-- OkHttp -->
         <dependency>
             <groupId>com.squareup.okhttp3</groupId>
-            <artifactId>okhttp</artifactId>
+            <!-- OkHttp 5 起 JVM 实现拆分为 okhttp-jvm（okhttp 为 Kotlin 多平台元数据模块） -->
+            <artifactId>okhttp-jvm</artifactId>
             <version>${okhttp.version}</version>
         </dependency>
 
@@ -199,25 +198,13 @@
             <artifactId>spring-boot-starter-test</artifactId>
             <version>${spring-boot.version}</version>
             <scope>test</scope>
-            <exclusions>
-                <exclusion>
-                    <groupId>org.springframework.boot</groupId>
-                    <artifactId>spring-boot-starter-logging</artifactId>
-                </exclusion>
-            </exclusions>
         </dependency>
 
         <!-- https://mvnrepository.com/artifact/com.github.ulisesbocchio/jasypt-spring-boot-starter -->
         <dependency>
             <groupId>com.github.ulisesbocchio</groupId>
             <artifactId>jasypt-spring-boot-starter</artifactId>
-            <version>3.0.5</version>
-            <exclusions>
-                <exclusion>
-                    <groupId>org.springframework.boot</groupId>
-                    <artifactId>spring-boot-starter-logging</artifactId>
-                </exclusion>
-            </exclusions>
+            <version>${jasypt.version}</version>
         </dependency>
     </dependencies>
 
@@ -226,10 +213,9 @@
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-compiler-plugin</artifactId>
-                <version>3.11.0</version>
+                <version>${maven-compiler-plugin.version}</version>
                 <configuration>
-                    <source>17</source>
-                    <target>17</target>
+                    <release>17</release>
                     <parameters>true</parameters>
                     <annotationProcessorPaths>
                         <path>
@@ -239,6 +225,11 @@
                         </path>
                     </annotationProcessorPaths>
                 </configuration>
+            </plugin>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-surefire-plugin</artifactId>
+                <version>${maven-surefire-plugin.version}</version>
             </plugin>
             <plugin>
                 <groupId>org.springframework.boot</groupId>

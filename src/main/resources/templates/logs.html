@@ -1,38 +1,53 @@
 <!DOCTYPE html>
-<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org" data-theme="modern">
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
 <head th:replace="~{layout :: head('执行日志')}"></head>
 <body>
 <nav th:replace="~{layout :: navbar('logs')}"></nav>
 
 <main class="container-fluid py-4">
-    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+    <div class="page-head d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
         <h4 class="mb-0">📜 执行日志</h4>
-        <a class="btn btn-outline-secondary btn-sm" th:href="@{/logs}">重置筛选</a>
+        <span class="small text-muted" th:if="${total != null}" th:text="'共 ' + ${total} + ' 条记录'">共 0 条记录</span>
     </div>
 
-    <form class="card card-body mb-3" hx-get="/web/logs/list"
+    <form id="logFilter" class="card card-body mb-3 filter-bar" th:hx-get="@{/web/logs/list}"
           hx-target="#logTable" hx-swap="outerHTML">
         <div class="row g-2 align-items-end">
-            <div class="col-md-4">
-                <label class="form-label small mb-1">任务</label>
-                <select class="form-select form-select-sm" name="taskId">
+            <div class="col-md-3">
+                <label class="form-label small mb-1" for="logTaskFilter">任务</label>
+                <select class="form-select form-select-sm" name="taskId" id="logTaskFilter">
                     <option value="">全部任务</option>
                     <option th:each="t : ${tasks}" th:value="${t.id}" th:text="${t.taskName}"
                             th:selected="${t.id == filterTaskId}">任务</option>
                 </select>
             </div>
-            <div class="col-md-3">
-                <label class="form-label small mb-1">开始日期</label>
-                <input type="date" class="form-control form-control-sm" name="startTime"
+            <div class="col-md-2">
+                <label class="form-label small mb-1" for="logStartTime">开始日期</label>
+                <input type="date" class="form-control form-control-sm" name="startTime" id="logStartTime"
                        th:value="${filterStartTime}">
             </div>
-            <div class="col-md-3">
-                <label class="form-label small mb-1">结束日期</label>
-                <input type="date" class="form-control form-control-sm" name="endTime"
+            <div class="col-md-2">
+                <label class="form-label small mb-1" for="logEndTime">结束日期</label>
+                <input type="date" class="form-control form-control-sm" name="endTime" id="logEndTime"
                        th:value="${filterEndTime}">
             </div>
-            <div class="col-md-2 d-grid">
-                <button type="submit" class="btn btn-primary btn-sm">查询</button>
+            <div class="col-md-2">
+                <label class="form-label small mb-1" for="logPageSize">每页条数</label>
+                <select class="form-select form-select-sm" name="size" id="logPageSize">
+                    <option th:each="s : ${ {20, 50, 100} }" th:value="${s}"
+                            th:text="${s} + ' 条 / 页'" th:selected="${s == size}">20 条 / 页</option>
+                </select>
+            </div>
+            <div class="col-md-3 d-flex gap-2">
+                <button type="submit" class="btn btn-primary btn-sm flex-grow-1">查询</button>
+                <a class="btn btn-outline-secondary btn-sm" th:href="@{/logs}">重置筛选</a>
+            </div>
+            <div class="col-12 d-flex flex-wrap align-items-center gap-2 pt-1">
+                <span class="small text-muted">快捷时间：</span>
+                <button type="button" class="cron-chip" data-log-range="today">今天</button>
+                <button type="button" class="cron-chip" data-log-range="7">近 7 天</button>
+                <button type="button" class="cron-chip" data-log-range="30">近 30 天</button>
+                <span class="small text-muted ms-md-auto">点击快捷时间会立即查询；翻页与筛选条件自动保持。</span>
             </div>
         </div>
     </form>

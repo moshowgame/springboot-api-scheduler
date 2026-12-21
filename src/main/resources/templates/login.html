@@ -1,9 +1,11 @@
 <!DOCTYPE html>
-<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org" data-theme="modern">
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
 <head th:replace="~{layout :: head('登录')}"></head>
-<body>
-<div class="d-flex align-items-center justify-content-center" style="min-height: 100vh;">
-    <div class="card" style="max-width: 400px; width: 100%;">
+<body class="login-page">
+<div class="login-theme-switcher" th:replace="~{layout :: themeSwitcher}"></div>
+
+<main class="d-flex align-items-center justify-content-center login-shell">
+    <div class="card login-card">
         <div class="card-body p-4">
             <div class="text-center mb-4">
                 <h3 class="mb-1">🚀 API Scheduler</h3>
@@ -14,25 +16,37 @@
                 <small th:text="${error}">用户名或密码错误</small>
             </div>
 
-            <form th:action="@{/web/auth/login}" method="post">
+            <form th:action="@{/web/auth/login}" method="post"
+                  x-data="{ showPassword: false, submitting: false }"
+                  @submit="submitting = true; try { localStorage.setItem('rememberedUsername', $refs.username.value || ''); } catch (e) {}">
                 <div class="mb-3">
                     <label for="username" class="form-label">用户名</label>
                     <div class="input-group">
                         <span class="input-group-text">👤</span>
-                        <input type="text" class="form-control" id="username" name="username"
-                               th:value="${username}" placeholder="请输入用户名" required autofocus>
+                        <input type="text" class="form-control" id="username" name="username" x-ref="username"
+                               th:value="${username}" placeholder="请输入用户名" autocomplete="username"
+                               required autofocus>
                     </div>
                 </div>
                 <div class="mb-3">
                     <label for="password" class="form-label">密码</label>
                     <div class="input-group">
                         <span class="input-group-text">🔒</span>
-                        <input type="password" class="form-control" id="password" name="password"
-                               placeholder="请输入密码" required>
+                        <input type="password" class="form-control" id="password" name="password" x-ref="password"
+                               :type="showPassword ? 'text' : 'password'"
+                               placeholder="请输入密码" autocomplete="current-password" required>
+                        <button type="button" class="btn btn-outline-secondary"
+                                @click="showPassword = !showPassword"
+                                :aria-pressed="showPassword"
+                                :aria-label="showPassword ? '隐藏密码' : '显示密码'"
+                                x-text="showPassword ? '隐藏' : '显示'">显示</button>
                     </div>
                 </div>
                 <div class="d-grid">
-                    <button type="submit" class="btn btn-primary">登录</button>
+                    <button type="submit" class="btn btn-primary" :disabled="submitting">
+                        <span x-show="!submitting">登录</span>
+                        <span x-show="submitting" x-cloak>登录中…</span>
+                    </button>
                 </div>
             </form>
 
@@ -41,14 +55,23 @@
             </div>
 
             <div class="text-center mt-4">
-                <a href="https://github.com/moshowgame/springboot-api-scheduler" target="_blank"
-                   class="btn btn-outline-dark btn-sm me-2">GitHub</a>
-                <a href="https://zhengkai.blog.csdn.net/" target="_blank"
+                <a href="https://github.com/moshowgame/springboot-api-scheduler" target="_blank" rel="noopener"
+                   class="btn btn-outline-secondary btn-sm me-2">GitHub</a>
+                <a href="https://zhengkai.blog.csdn.net/" target="_blank" rel="noopener"
                    class="btn btn-outline-danger btn-sm">CSDN</a>
             </div>
         </div>
     </div>
-</div>
+</main>
+
 <div th:replace="~{layout :: scripts}"></div>
+<script>
+    // 记住上次登录的用户名（仅用户名，不保存密码）
+    (function () {
+        var el = document.getElementById('username');
+        if (!el || el.value) return;
+        try { el.value = localStorage.getItem('rememberedUsername') || ''; } catch (e) { /* ignore */ }
+    })();
+</script>
 </body>
 </html>

@@ -9,25 +9,34 @@
             <table class="table table-hover align-middle mb-0">
                 <thead>
                 <tr>
-                    <th style="width: 36px;"></th>
+                    <th style="width: 38px;">
+                        <input class="form-check-input" type="checkbox" id="taskSelectAll"
+                               aria-label="全选当前列表">
+                    </th>
                     <th>任务</th>
                     <th style="width: 90px;">方法</th>
-                    <th style="width: 100px;">状态</th>
+                    <th style="width: 110px;">状态</th>
                     <th style="width: 100px;">警报</th>
-                    <th style="width: 160px;">Cron</th>
-                    <th style="width: 170px;">上次执行</th>
-                    <th style="width: 220px;">操作</th>
+                    <th style="width: 150px;">Cron / 触发</th>
+                    <th style="width: 160px;">上次执行</th>
+                    <th style="width: 190px;">操作</th>
                 </tr>
                 </thead>
                 <tbody>
                 <tr th:if="${#lists.isEmpty(tasks)}">
-                    <td colspan="8" class="text-center text-muted py-4">
-                        暂无任务，点击右上角「新建任务」开始。
+                    <td colspan="8" class="text-center text-muted py-5">
+                        <div th:if="${keyword != null and !keyword.isEmpty()}">
+                            没有找到与「<span th:text="${keyword}">关键字</span>」匹配的任务，试试其他关键字。
+                        </div>
+                        <div th:if="${keyword == null or keyword.isEmpty()}">
+                            暂无任务，点击右上角「新建任务」开始。
+                        </div>
                     </td>
                 </tr>
                 <tr th:each="task : ${tasks}">
                     <td>
-                        <input class="form-check-input" type="checkbox" name="ids" th:value="${task.id}">
+                        <input class="form-check-input task-row-check" type="checkbox" name="ids"
+                               th:value="${task.id}" th:attr="aria-label='选择任务 ' + ${task.taskName}">
                     </td>
                     <td>
                         <div class="task-name" th:text="${task.taskName} ?: '(未命名)'">任务名</div>
@@ -52,7 +61,7 @@
                               th:text="${task.alertEnabled} ? '已启用' : '未启用'">警报</span>
                     </td>
                     <td class="small" th:if="${task.triggerType != 'CHAIN'}">
-                        <span class="text-muted" th:text="${task.cronExpression} ?: '-'">-</span>
+                        <span class="text-muted font-monospace" th:text="${task.cronExpression} ?: '-'">-</span>
                         <div class="text-primary" th:if="${task.nextTaskId}"
                              th:text="'↳ ' + ${taskNameById[task.nextTaskId] ?: task.nextTaskId}">↳ 下游任务</div>
                     </td>
@@ -64,47 +73,59 @@
                     <td class="small text-muted"
                         th:text="${task.lastExecuteTime != null} ? ${#temporals.format(task.lastExecuteTime, 'yyyy-MM-dd HH:mm:ss')} : '-'">-</td>
                     <td>
-                        <div class="btn-group btn-group-sm" role="group">
-                            <button type="button" class="btn btn-outline-primary" title="编辑"
-                                    data-bs-toggle="modal" data-bs-target="#taskFormModal"
-                                    th:attr="hx-get='/web/tasks/' + ${task.id} + '/edit'"
-                                    hx-target="#taskFormModal .modal-content" hx-swap="innerHTML">编辑</button>
-
-                            <button type="button" class="btn btn-outline-success" title="启动"
-                                    th:if="${task.status != 'RUNNING' and task.triggerType != 'CHAIN'}"
-                                    th:attr="hx-post='/web/tasks/' + ${task.id} + '/start'"
-                                    hx-target="#taskTable" hx-swap="outerHTML">启动</button>
-
-                            <button type="button" class="btn btn-outline-warning" title="暂停"
-                                    th:if="${task.status == 'RUNNING' and task.triggerType != 'CHAIN'}"
-                                    th:attr="hx-post='/web/tasks/' + ${task.id} + '/pause'"
-                                    hx-target="#taskTable" hx-swap="outerHTML">暂停</button>
-
-                            <button type="button" class="btn btn-outline-info" title="立即执行一次"
-                                    th:attr="hx-post='/web/tasks/' + ${task.id} + '/execute'"
+                        <div class="d-flex align-items-center gap-1 task-actions">
+                            <button type="button" class="btn btn-sm btn-primary" title="立即执行一次"
+                                    th:attr="hx-post=@{'/web/tasks/' + ${task.id} + '/execute'}"
                                     hx-target="#taskTable" hx-swap="outerHTML">执行</button>
-
-                            <button type="button" class="btn btn-outline-dark" title="警报开关"
-                                    th:if="${task.alertEnabled == null or !task.alertEnabled}"
-                                    th:attr="hx-post='/web/tasks/' + ${task.id} + '/alert/true'"
-                                    hx-target="#taskTable" hx-swap="outerHTML">启用警报</button>
-                            <button type="button" class="btn btn-outline-secondary" title="警报开关"
-                                    th:if="${task.alertEnabled}"
-                                    th:attr="hx-post='/web/tasks/' + ${task.id} + '/alert/false'"
-                                    hx-target="#taskTable" hx-swap="outerHTML">禁用警报</button>
-
-                            <button type="button" class="btn btn-outline-danger" title="删除"
-                                    hx-confirm="确定删除该任务吗？删除后不可恢复。"
-                                    th:attr="hx-post='/web/tasks/' + ${task.id} + '/delete'"
-                                    hx-target="#taskTable" hx-swap="outerHTML">删除</button>
+                            <button type="button" class="btn btn-sm btn-outline-secondary" title="编辑任务"
+                                    data-bs-toggle="modal" data-bs-target="#taskFormModal"
+                                    th:attr="hx-get=@{'/web/tasks/' + ${task.id} + '/edit'}"
+                                    hx-target="#taskFormModal .modal-content" hx-swap="innerHTML">编辑</button>
+                            <div class="btn-group btn-group-sm" role="group">
+                                <button type="button" class="btn btn-outline-secondary dropdown-toggle"
+                                        data-bs-toggle="dropdown" aria-expanded="false"
+                                        th:attr="aria-label='更多操作：' + ${task.taskName}">更多</button>
+                                <ul class="dropdown-menu dropdown-menu-end">
+                                    <li th:if="${task.status != 'RUNNING' and task.triggerType != 'CHAIN'}">
+                                        <button type="button" class="dropdown-item"
+                                                th:attr="hx-post=@{'/web/tasks/' + ${task.id} + '/start'}"
+                                                hx-target="#taskTable" hx-swap="outerHTML">▶️ 启动调度</button>
+                                    </li>
+                                    <li th:if="${task.status == 'RUNNING' and task.triggerType != 'CHAIN'}">
+                                        <button type="button" class="dropdown-item"
+                                                th:attr="hx-post=@{'/web/tasks/' + ${task.id} + '/pause'}"
+                                                hx-target="#taskTable" hx-swap="outerHTML">⏸️ 暂停调度</button>
+                                    </li>
+                                    <li th:if="${task.alertEnabled == null or !task.alertEnabled}">
+                                        <button type="button" class="dropdown-item"
+                                                th:attr="hx-post=@{'/web/tasks/' + ${task.id} + '/alert/true'}"
+                                                hx-target="#taskTable" hx-swap="outerHTML">🔔 启用警报</button>
+                                    </li>
+                                    <li th:if="${task.alertEnabled}">
+                                        <button type="button" class="dropdown-item"
+                                                th:attr="hx-post=@{'/web/tasks/' + ${task.id} + '/alert/false'}"
+                                                hx-target="#taskTable" hx-swap="outerHTML">🔕 禁用警报</button>
+                                    </li>
+                                    <li><hr class="dropdown-divider"></li>
+                                    <li>
+                                        <button type="button" class="dropdown-item text-danger"
+                                                hx-confirm="确定删除该任务吗？删除后不可恢复。"
+                                                th:attr="hx-post=@{'/web/tasks/' + ${task.id} + '/delete'}"
+                                                hx-target="#taskTable" hx-swap="outerHTML">🗑️ 删除任务</button>
+                                    </li>
+                                </ul>
+                            </div>
                         </div>
                     </td>
                 </tr>
                 </tbody>
             </table>
         </div>
-        <div class="card-footer d-flex justify-content-between align-items-center">
-            <span class="text-muted small" th:text="'共 ' + ${#lists.size(tasks)} + ' 个任务'">共 0 个任务</span>
+        <div class="card-footer d-flex justify-content-between align-items-center flex-wrap gap-2">
+            <span class="text-muted small" th:if="${keyword == null or keyword.isEmpty()}"
+                  th:text="'共 ' + ${#lists.size(tasks)} + ' 个任务'">共 0 个任务</span>
+            <span class="text-muted small" th:if="${keyword != null and !keyword.isEmpty()}"
+                  th:text="'筛选结果 ' + ${#lists.size(tasks)} + ' 个任务'">共 0 个任务</span>
             <span class="text-muted small">勾选左侧复选框后可执行批量操作</span>
         </div>
     </div>
@@ -112,6 +133,9 @@
     <script th:if="${message}" th:inline="javascript">
         window.appToast && window.appToast(/*[[${message}]]*/ '');
         window.appCloseModal && window.appCloseModal();
+        // 行内/批量操作后返回的是完整任务列表，同步清空搜索框，避免筛选关键字与列表不一致
+        var taskKeywordInput = document.getElementById('taskKeyword');
+        if (taskKeywordInput) { taskKeywordInput.value = ''; }
     </script>
 </div>
 

@@ -4,6 +4,7 @@ import com.software.dev.entity.ApiResponse;
 import com.software.dev.entity.ApiTask;
 import com.software.dev.service.ApiResponseService;
 import com.software.dev.service.ApiTaskService;
+import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -40,8 +41,9 @@ public class LogPageController {
                        @RequestParam(required = false) String taskId,
                        @RequestParam(required = false) String startTime,
                        @RequestParam(required = false) String endTime,
-                       Model model) {
-        fill(model, page, size, taskId, startTime, endTime);
+                       Model model,
+                       HttpServletRequest request) {
+        fill(model, page, size, taskId, startTime, endTime, request.getContextPath());
         return "logs";
     }
 
@@ -51,8 +53,9 @@ public class LogPageController {
                        @RequestParam(required = false) String taskId,
                        @RequestParam(required = false) String startTime,
                        @RequestParam(required = false) String endTime,
-                       Model model) {
-        fill(model, page, size, taskId, startTime, endTime);
+                       Model model,
+                       HttpServletRequest request) {
+        fill(model, page, size, taskId, startTime, endTime, request.getContextPath());
         return "fragments/log-list :: table";
     }
 
@@ -67,7 +70,8 @@ public class LogPageController {
         return "fragments/log-detail :: modalContent";
     }
 
-    private void fill(Model model, int page, int size, String taskId, String startTime, String endTime) {
+    private void fill(Model model, int page, int size, String taskId, String startTime, String endTime,
+                      String contextPath) {
         if (page < 1) {
             page = 1;
         }
@@ -91,7 +95,7 @@ public class LogPageController {
         model.addAttribute("size", size);
         model.addAttribute("total", total);
         model.addAttribute("totalPages", totalPages);
-        model.addAttribute("pageLinks", buildPageLinks(page, totalPages, size, taskId, startTime, endTime));
+        model.addAttribute("pageLinks", buildPageLinks(page, totalPages, size, taskId, startTime, endTime, contextPath));
         model.addAttribute("filterTaskId", taskId == null ? "" : taskId);
         model.addAttribute("filterStartTime", startTime == null ? "" : startTime);
         model.addAttribute("filterEndTime", endTime == null ? "" : endTime);
@@ -127,20 +131,22 @@ public class LogPageController {
 
     /** 预生成分页链接（URL 在服务端拼装，模板无需处理复杂表达式） */
     private List<Map<String, Object>> buildPageLinks(int page, int totalPages, int size,
-                                                     String taskId, String startTime, String endTime) {
+                                                     String taskId, String startTime, String endTime,
+                                                     String contextPath) {
         List<Map<String, Object>> links = new ArrayList<>();
         for (int p : pageWindow(page, totalPages)) {
             Map<String, Object> link = new HashMap<>();
             link.put("num", p);
             link.put("active", p == page);
-            link.put("url", pageUrl(p, size, taskId, startTime, endTime));
+            link.put("url", pageUrl(p, size, taskId, startTime, endTime, contextPath));
             links.add(link);
         }
         return links;
     }
 
-    private String pageUrl(int page, int size, String taskId, String startTime, String endTime) {
-        StringBuilder sb = new StringBuilder("/web/logs/list?page=").append(page).append("&size=").append(size);
+    private String pageUrl(int page, int size, String taskId, String startTime, String endTime, String contextPath) {
+        StringBuilder sb = new StringBuilder(contextPath == null ? "" : contextPath)
+                .append("/web/logs/list?page=").append(page).append("&size=").append(size);
         appendParam(sb, "taskId", taskId);
         appendParam(sb, "startTime", startTime);
         appendParam(sb, "endTime", endTime);

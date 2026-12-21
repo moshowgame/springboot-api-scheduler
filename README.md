@@ -1,4 +1,4 @@
-![image](https://img.shields.io/badge/springboot3-%E2%98%85%E2%98%85%E2%98%85%E2%98%85%E2%98%85-brightgreen.svg)
+![image](https://img.shields.io/badge/springboot4-%E2%98%85%E2%98%85%E2%98%85%E2%98%85%E2%98%85-brightgreen.svg)
 ![Build Status](https://app.travis-ci.com/moshowgame/springboot-api-scheduler.svg?token=vBv6iET1PTJJR7xKxC2o&branch=master)
 
 # SpringBoot-API-Scheduler
@@ -17,7 +17,7 @@
 
 - **📦 轻量级**: 无需复杂配置，一个SpringBoot应用搞定
 - **⚡ 高性能**: 基于OkHttp3，支持连接池与全链路超时控制（DNS/连接/写入/读取）
-- **🎨 双主题UI**: 现代化风格与马里奥像素风自由切换
+- **🎨 七主题UI**: 现代化 / 极简风 / 海洋蓝 / 翡翠绿 / 落日橙 / 暗夜 / 马里奥像素风自由切换
 - **🔧 易维护**: 标准SpringBoot架构，代码清晰易懂
 - **📊 完整日志**: 详细的请求响应记录，便于问题排查
 - **🔄 热更新**: 支持动态添加/修改任务，无需重启服务
@@ -46,7 +46,7 @@
 <img src=".review/assertions-modern.png" alt="断言" width="600"/><br>
 警报记录（右上角「警报配置」为警报设置入口）<br>
 <img src=".review/alerts-modern.png" alt="警报记录" width="600"/><br>
-主题切换（现代化 / 马里奥像素风）<br>
+主题切换（现代化 / 马里奥像素风，另有五套主题可在导航栏下拉框体验）<br>
 <img src=".review/dashboard-modern.png" alt="现代化主题" width="300"/>
 <img src=".review/dashboard-mario.png" alt="马里奥主题" width="300"/><br>
 
@@ -77,18 +77,19 @@
 ## 🛠 技术栈
 
 ### 后端技术
-- **Spring Boot 3.5.8** - 最新稳定版，性能卓越
-- **MyBatis 3.5.19** - 轻量级ORM框架
-- **OkHttp 4.12.0** - 高性能HTTP客户端
-- **FastJSON2 2.0.x** - 高效JSON处理
-- **PostgreSQL** - 可靠的关系型数据库
-- **Log4j2** - 强大的日志框架
+- **Spring Boot 4.2.1** - 最新稳定版，性能卓越
+- **MyBatis 3.6.0**（mybatis-spring-boot-starter 4.1.0） - 轻量级ORM框架
+- **OkHttp 5.5.1**（okhttp-jvm） - 高性能HTTP客户端
+- **FastJSON2 2.0.66** - 高效JSON处理
+- **PostgreSQL Driver 42.7.15** - 可靠的关系型数据库驱动
+- **Logback 1.6.8**（spring-boot-starter-logging） - 替代 Log4j2 的日志框架
+- **jasypt-spring-boot-starter 6.0.0** - 配置项加密
 
 ### 前端技术
 - **Thymeleaf 3.1** - 服务端模板渲染
-- **HTMX 1.9.12** - 局部片段刷新，无需前端构建链
-- **Alpine.js 3.14** - 轻量级交互（主题切换、Cron 快速选择助手）
-- **Bootstrap 5.1.3** - 响应式UI框架
+- **HTMX 2.0.11** - 局部片段刷新，无需前端构建链
+- **Alpine.js 3.17.6** - 轻量级交互（主题切换、Cron 快速选择助手）
+- **Bootstrap 5.3.9** - 响应式UI框架（暗夜主题启用内置深色组件变量）
 
 ---
 
@@ -130,7 +131,9 @@
 - ✅ **执行记录** - 最近执行记录表格，快速查看执行情况
 
 ### 🎨 用户体验
-- ✅ **双主题UI** - 现代化风格与马里奥像素风自由切换
+- ✅ **七主题UI** - 现代化 / 极简风 / 海洋蓝 / 翡翠绿 / 落日橙 / 暗夜 / 马里奥像素风，下拉框一键切换
+- ✅ **暗夜深色模式** - 表格、表单、模态框、分页、下拉菜单等组件全站深色适配
+- ✅ **UI 易用性** - 任务搜索、全选与批量操作、操作收纳下拉菜单、日志快捷时间与每页条数、登录密码显隐等
 - ✅ **Cron助手** - 预设常用Cron表达式，点击即用
 - ✅ **响应式设计** - 完美适配各种屏幕尺寸
 - ✅ **实时状态** - 任务状态实时更新
@@ -213,7 +216,8 @@ java -jar target/springboot-api-scheduler-1.0-SNAPSHOT.jar
 ### 🎨 主题切换详细说明 ([THEME_GUIDE.md](THEME_GUIDE.md))
 
 查看完整的主题切换功能文档，包括：
-- 两种主题的详细设计说明
+- 七种主题的详细设计说明（含暗夜深色模式）
+- 主题白名单校验与非法值回退
 - 技术实现原理
 - 自定义主题开发指南
 
@@ -257,22 +261,22 @@ java -jar target/springboot-api-scheduler-1.0-SNAPSHOT.jar
 
 ### 🎨 主题切换使用
 
-系统支持两种视觉主题，可根据个人喜好随时切换：
+系统内置七套视觉主题，可在导航栏右侧的**主题下拉框**（登录页在右上角）随时切换：
 
-1. **现代化主题**（默认）
-   - 简洁专业的紫色渐变设计
-   - 圆角卡片和浮动阴影效果
-   - 适合商务和生产环境
-
-2. **马里奥像素风主题**
-   - 复古游戏风格设计
-   - 像素化边框和砖块纹理
-   - 趣味性强，适合轻松环境
+| 主题 | 风格 |
+|---|---|
+| 🖥️ 现代化（默认） | 紫色渐变、圆角卡片、柔和阴影 |
+| ◻️ 极简风 | 黑白灰、细边框、弱阴影 |
+| 🌊 海洋蓝 | 深海蓝渐变导航、浅蓝背景 |
+| 💎 翡翠绿 | 墨绿渐变导航、薄荷绿背景 |
+| 🌇 落日橙 | 橙红渐变导航、暖米色背景 |
+| 🌙 暗夜 | 全站深色模式，表格/表单/模态框/分页等深色适配 |
+| 🍄 马里奥 | 复古像素风、像素边框与砖块纹理 |
 
 **切换方法**：
-- 在页面导航栏右侧找到主题切换按钮
-- 点击「🖥️ 现代化」或「🍄 马里奥」按钮即可切换
-- 系统会自动保存您的偏好设置
+- 在页面导航栏右侧找到主题下拉框，选择目标主题即可即时切换
+- 偏好保存在 `localStorage.theme`；无效值会按白名单自动回退默认主题 `modern`
+- 详见 [THEME_GUIDE.md](THEME_GUIDE.md)
 
 ### 📋 Cron表达式模板
 
@@ -359,7 +363,7 @@ springboot-api-scheduler/
 │   ├── 📂 static/            # 静态资源
 │   ├── 📂 templates/         # 页面模板
 │   ├── 📄 application.yml    # 应用配置
-│   └── 📄 log4j2.xml         # 日志配置
+│   └── 📄 logback-spring.xml # 日志配置（Logback）
 ├── 📄 pom.xml                # Maven配置
 └── 📄 README.md              # 项目文档
 ```
@@ -375,10 +379,35 @@ mybatis:
   type-aliases-package: com.software.dev.entity
 ```
 
-### 📝 日志配置 (log4j2.xml)
-- 支持控制台和文件双重输出
-- 日志文件按日期滚动存储
-- 可配置日志级别和格式
+### 📝 日志配置 (logback-spring.xml)
+- 已从 Log4j2 迁移至 Logback（`spring-boot-starter-logging`），不再包含 `log4j-core` 与 `log4j2.xml`
+- 支持控制台和文件双重输出，默认文件 `logs/api-scheduler.log`
+- 文件按天 + 单文件 100MB 滚动（`logs/api-scheduler.log.yyyy-MM-dd.i.gz`），保留 10 天历史，总大小上限 1GB
+- 日志级别在 `application-dev.yml` 的 `logging.level` 中配置，格式与文件路径在 `logback-spring.xml` 中配置
+
+### 🌐 context-path 自适应
+
+支持 Spring Boot 标准配置 `server.servlet.context-path`（也支持环境变量 `SERVER_CONTEXT_PATH`，默认空即根路径）：
+
+```yaml
+server:
+  servlet:
+    context-path: /scheduler
+```
+
+或启动时指定：
+
+```bash
+java -jar target/springboot-api-scheduler-1.0-SNAPSHOT.jar --server.servlet.context-path=/scheduler
+# 访问 http://localhost:8080/scheduler
+```
+
+页面链接、HTMX 片段请求（`th:hx-get` / `th:hx-post`）、静态资源、分页链接、未登录跳转（含 `HX-Redirect`）与前端 401 登录跳转均已适配 context-path。
+
+### 🔐 依赖升级说明
+
+- Spring Boot 4.x 将 Web MVC 拆分为 `spring-boot-starter-webmvc`，OkHttp 5.x 的 JVM 实现坐标改为 `okhttp-jvm`，本项目已同步调整。
+- jasypt-spring-boot 6.x 将默认 PBE 迭代次数提高为 600000，为使存量 `ENC(...)` 密文继续可解密，`application-dev.yml` 显式设置 `jasypt.encryptor.key-obtention-iterations: 1000`。新生成的密文如需使用更高迭代次数，请同步调整该配置。
 
 ### ⏱ 任务执行行为 (TaskSchedulerServiceImpl)
 
@@ -436,6 +465,7 @@ mybatis:
 
 | 日期         | 更新内容                                                                                                            |
 |------------|-----------------------------------------------------------------------------------------------------------------|
+| 2026-12-21 | 🔐 依赖全面升级：Spring Boot 4.2.1 / MyBatis 3.6.0 / OkHttp 5.5.1 / fastjson2 2.0.66 / PostgreSQL 42.7.15 / jasypt 6.0.0 / Bootstrap 5.3.9 / htmx 2.0.11 / Alpine 3.17.6 ✅ Log4j2 迁移至 Logback（logback-spring.xml）✅ 七套主题，新增极简风/海洋蓝/翡翠绿/落日橙/暗夜（全站深色，感谢@[yangjinhe](https://github.com/yangjinhe)的PR）✅ 主题切换改为下拉选择并增加白名单校验与非法值回退 ✅ 全面适配 `server.servlet.context-path` ✅ UI 易用性：任务搜索、全选/批量操作栏、操作下拉菜单、日志快捷时间与每页条数、密码显隐、Toast/进度条等 |
 | 2026-11-08 | ✅ 请求方法扩展为 GET/HEAD/POST/PUT/DELETE/PATCH，非 GET 请求体统一取 `parameters`（DELETE 可选带体）✅ 超时改用 OkHttp `callTimeout` 按毫秒覆盖全链路 ✅ `api_response` 响应日志新增 30 天自动清理（每天 02:00） |
 | 2026-10-10 | ✅ 新增简易任务编排：触发类型（定时调度/被链式调用）、完成后按条件（任意/断言成功/断言失败）链式触发下游任务、任务链可视化页面 /chains ✅ 新增版本化增量 DDL 管理与执行时间记录 [SQL_INCREMENTAL_GUIDE.md](SQL_INCREMENTAL_GUIDE.md) |
 | 2026-10-05 | ✅ 前端改造为 Thymeleaf + HTMX + Alpine.js 多页应用 [FRONTEND_GUIDE.md](FRONTEND_GUIDE.md) ✅ 任务表单新增 Cron 常用表达式快速选择助手 ✅ 修复新建任务后任务页 500 等问题 |

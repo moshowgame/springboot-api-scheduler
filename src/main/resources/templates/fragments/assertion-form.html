@@ -11,7 +11,8 @@
         </h5>
         <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="关闭"></button>
     </div>
-    <form hx-post="/web/assertions/save" hx-target="#assertionList" hx-swap="outerHTML">
+    <form th:hx-post="@{/web/assertions/save}" hx-target="#assertionList" hx-swap="outerHTML"
+          hx-disabled-elt="find button[type='submit']">
         <input type="hidden" name="taskId" th:value="${taskId}">
         <div class="modal-body">
             <div class="alert alert-info py-2 small">

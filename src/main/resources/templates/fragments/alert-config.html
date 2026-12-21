@@ -11,7 +11,8 @@
         </h5>
         <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="关闭"></button>
     </div>
-    <form hx-post="/web/alerts/config" hx-target="#alertTable" hx-swap="outerHTML">
+    <form th:hx-post="@{/web/alerts/config}" hx-target="#alertTable" hx-swap="outerHTML"
+          hx-disabled-elt="find button[type='submit']">
         <div class="modal-body">
             <input type="hidden" name="taskId" th:value="${config?.taskId}">
 

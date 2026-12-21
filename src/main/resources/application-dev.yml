@@ -1,6 +1,8 @@
 server:
   port: 8080
   servlet:
+    # 可选：通过环境变量或配置项部署到子路径，例如 /scheduler；页面、HTMX、静态资源与登录跳转均已自适应
+    context-path: ${SERVER_CONTEXT_PATH:}
     session:
       tracking-modes: cookie
 
@@ -33,9 +35,6 @@ logging:
   level:
     com.software.dev: DEBUG
     org.springframework.scheduling: DEBUG
-  pattern:
-    console: "%d{yyyy-MM-dd HH:mm:ss} [%thread] %-5level %logger{36} - %msg%n"
-    file: "%d{yyyy-MM-dd HH:mm:ss} [%thread] %-5level %logger{36} - %msg%n"
   file:
     name: logs/api-scheduler.log
 
@@ -47,3 +46,6 @@ jasypt:
     # 加密算法（默认，可自定义）
     algorithm: PBEWithMD5AndDES
     iv-generator-classname: org.jasypt.iv.NoIvGenerator
+    # jasypt-spring-boot 6.x 默认迭代次数提升为 600000；这里显式保持 1000，
+    # 以兼容存量 ENC(...) 密文（如上面的数据库密码），避免升级后解密失败
+    key-obtention-iterations: 1000

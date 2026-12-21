@@ -37,14 +37,14 @@
                         <div class="text-muted text-break" th:if="${r.apiUrl}" th:text="${r.apiUrl}">url</div>
                         <details th:if="${r.response}">
                             <summary class="text-primary" style="cursor: pointer;">查看响应</summary>
-                            <pre class="bg-light border rounded p-2 mt-1 mb-0"
+                            <pre class="bg-light border rounded p-2 mt-1 mb-0 log-pre"
                                  style="max-height: 160px; overflow: auto;" th:text="${r.response}"></pre>
                         </details>
                     </td>
                     <td>
                         <button type="button" class="btn btn-sm btn-outline-primary"
                                 data-bs-toggle="modal" data-bs-target="#alertConfigModal"
-                                th:attr="hx-get='/web/alerts/config-form?taskId=' + ${r.taskId}"
+                                th:attr="hx-get=@{'/web/alerts/config-form?taskId=' + ${r.taskId}}"
                                 hx-target="#alertConfigModal .modal-content" hx-swap="innerHTML">配置警报</button>
                     </td>
                 </tr>

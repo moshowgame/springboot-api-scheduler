@@ -20,7 +20,11 @@
                 </thead>
                 <tbody>
                 <tr th:if="${#lists.isEmpty(logs)}">
-                    <td colspan="7" class="text-center text-muted py-4">暂无执行记录</td>
+                    <td colspan="7" class="text-center text-muted py-5">
+                        <div class="mb-2">📜</div>
+                        暂无执行记录，可调整上方筛选条件或
+                        <a th:href="@{/logs}">重置筛选</a>
+                    </td>
                 </tr>
                 <tr th:each="log : ${logs}">
                     <td class="small"
@@ -49,7 +53,7 @@
                     <td>
                         <button type="button" class="btn btn-sm btn-outline-primary"
                                 data-bs-toggle="modal" data-bs-target="#logDetailModal"
-                                th:attr="hx-get='/web/logs/' + ${log.id} + '/detail'"
+                                th:attr="hx-get=@{'/web/logs/' + ${log.id} + '/detail'}"
                                 hx-target="#logDetailModal .modal-content" hx-swap="innerHTML">详情</button>
                     </td>
                 </tr>

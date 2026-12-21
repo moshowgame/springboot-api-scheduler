@@ -3,27 +3,48 @@
 <head th:fragment="head(title)">
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="app-base" th:content="@{/}">
     <title th:text="${title} + ' - API Scheduler'">API Scheduler</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
-    <link th:href="@{/css/themes.css(v=1.2)}" rel="stylesheet">
+    <link rel="icon" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA2NCA2NCI+PGRlZnM+PGxpbmVhckdyYWRpZW50IGlkPSJnIiB4MT0iMCIgeTE9IjAiIHgyPSIxIiB5Mj0iMSI+PHN0b3Agb2Zmc2V0PSIwIiBzdG9wLWNvbG9yPSIjNjM2NmYxIi8+PHN0b3Agb2Zmc2V0PSIxIiBzdG9wLWNvbG9yPSIjOGI1Y2Y2Ii8+PC9saW5lYXJHcmFkaWVudD48L2RlZnM+PHJlY3Qgd2lkdGg9IjY0IiBoZWlnaHQ9IjY0IiByeD0iMTQiIGZpbGw9InVybCgjZykiLz48dGV4dCB4PSIzMiIgeT0iNDUiIGZvbnQtc2l6ZT0iMzQiIHRleHQtYW5jaG9yPSJtaWRkbGUiPiYjMTI4NjQwOzwvdGV4dD48L3N2Zz4=">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.9/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link th:href="@{/css/themes.css(v=3.0)}" rel="stylesheet">
     <script>
-        // 尽早应用主题，避免闪烁
+        // 尽早应用主题，避免刷新闪烁；同时对 localStorage 做白名单校验，非法值回退默认主题
         (function () {
-            var t = 'modern';
-            try { t = localStorage.getItem('theme') || 'modern'; } catch (e) { /* ignore */ }
-            document.documentElement.setAttribute('data-theme', t);
+            var THEMES = ['modern', 'minimal', 'ocean', 'emerald', 'sunset', 'midnight', 'mario'];
+            var DEFAULT_THEME = 'modern';
+            function normalizeTheme(value) {
+                return THEMES.indexOf(value) !== -1 ? value : DEFAULT_THEME;
+            }
+            var stored = null;
+            try { stored = localStorage.getItem('theme'); } catch (e) { /* ignore */ }
+            var theme = normalizeTheme(stored);
+            if (stored !== null && stored !== theme) {
+                try { localStorage.setItem('theme', theme); } catch (e) { /* ignore */ }
+            }
+            function applyTheme(value) {
+                var t = normalizeTheme(value);
+                document.documentElement.setAttribute('data-theme', t);
+                // Bootstrap 5.3 原生深色组件变量：仅暗夜主题启用
+                document.documentElement.setAttribute('data-bs-theme', t === 'midnight' ? 'dark' : 'light');
+                return t;
+            }
+            window.APP_THEMES = THEMES;
+            window.APP_DEFAULT_THEME = DEFAULT_THEME;
+            window.normalizeTheme = normalizeTheme;
+            window.applyAppTheme = applyTheme;
+            window.__APP_THEME__ = applyTheme(theme);
+            var baseMeta = document.querySelector('meta[name="app-base"]');
+            window.APP_BASE = (baseMeta && baseMeta.content) || '/';
         })();
     </script>
-    <script src="https://cdn.jsdelivr.net/npm/htmx.org@1.9.12/dist/htmx.min.js"></script>
-    <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.14.1/dist/cdn.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/htmx.org@2.0.11/dist/htmx.min.js"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.17.6/dist/cdn.min.js"></script>
 </head>
 <body>
 
 <!-- ==================== 顶部导航栏 ==================== -->
-<nav th:fragment="navbar(active)" class="navbar navbar-expand-lg navbar-dark">
+<nav th:fragment="navbar(active)" class="navbar navbar-expand-lg navbar-dark sticky-top">
     <div class="container-fluid">
         <a class="navbar-brand" th:href="@{/dashboard}">🚀 SpringBoot-API-Scheduler</a>
         <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#mainNavbar"
@@ -34,73 +55,107 @@
             <ul class="navbar-nav me-auto mb-2 mb-lg-0">
                 <li class="nav-item">
                     <a class="nav-link" th:href="@{/dashboard}"
-                       th:classappend="${active == 'dashboard'} ? 'active' : ''">📊 数据统计</a>
+                       th:classappend="${active == 'dashboard'} ? 'active' : ''"
+                       th:attr="aria-current=${active == 'dashboard'} ? 'page' : null">📊 数据统计</a>
                 </li>
                 <li class="nav-item">
                     <a class="nav-link" th:href="@{/tasks}"
-                       th:classappend="${active == 'tasks'} ? 'active' : ''">📋 任务管理</a>
+                       th:classappend="${active == 'tasks'} ? 'active' : ''"
+                       th:attr="aria-current=${active == 'tasks'} ? 'page' : null">📋 任务管理</a>
                 </li>
                 <li class="nav-item">
                     <a class="nav-link" th:href="@{/logs}"
-                       th:classappend="${active == 'logs'} ? 'active' : ''">📜 执行日志</a>
+                       th:classappend="${active == 'logs'} ? 'active' : ''"
+                       th:attr="aria-current=${active == 'logs'} ? 'page' : null">📜 执行日志</a>
                 </li>
                 <li class="nav-item">
                     <a class="nav-link" th:href="@{/alerts}"
-                       th:classappend="${active == 'alerts'} ? 'active' : ''">🔔 警报记录</a>
+                       th:classappend="${active == 'alerts'} ? 'active' : ''"
+                       th:attr="aria-current=${active == 'alerts'} ? 'page' : null">🔔 警报记录</a>
                 </li>
                 <li class="nav-item">
                     <a class="nav-link" th:href="@{/assertions}"
-                       th:classappend="${active == 'assertions'} ? 'active' : ''">✅ 断言配置</a>
+                       th:classappend="${active == 'assertions'} ? 'active' : ''"
+                       th:attr="aria-current=${active == 'assertions'} ? 'page' : null">✅ 断言配置</a>
                 </li>
                 <li class="nav-item">
                     <a class="nav-link" th:href="@{/chains}"
-                       th:classappend="${active == 'chains'} ? 'active' : ''">🔗 任务链</a>
+                       th:classappend="${active == 'chains'} ? 'active' : ''"
+                       th:attr="aria-current=${active == 'chains'} ? 'page' : null">🔗 任务链</a>
                 </li>
             </ul>
-            <div class="theme-switcher me-lg-3 my-2 my-lg-0" x-data>
-                <button type="button" class="theme-btn theme-modern"
-                        :class="{ active: $store.theme.current === 'modern' }"
-                        @click="$store.theme.set('modern')">🖥️ 现代化</button>
-                <button type="button" class="theme-btn theme-mario"
-                        :class="{ active: $store.theme.current === 'mario' }"
-                        @click="$store.theme.set('mario')">🍄 马里奥</button>
-            </div>
-            <div class="d-flex align-items-center text-white">
-                <span class="me-3" th:text="${session.user} ?: '游客'">用户</span>
+            <div th:replace="~{layout :: themeSwitcher}"></div>
+            <div class="d-flex align-items-center navbar-user">
+                <span class="me-3 navbar-username" th:text="${session.user} ?: '游客'">用户</span>
                 <a class="btn btn-sm btn-outline-light" th:href="@{/logout}">退出</a>
             </div>
         </div>
     </div>
 </nav>
 
+<!-- ==================== 主题下拉选择器（按钮改为下拉，节省导航空间） ==================== -->
+<div th:fragment="themeSwitcher" class="theme-switcher" x-data>
+    <label for="themeSelect" class="visually-hidden">视觉主题</label>
+    <span class="theme-switcher-icon" aria-hidden="true">🎨</span>
+    <select id="themeSelect" class="form-select form-select-sm theme-select" aria-label="切换视觉主题"
+            :value="$store.theme.current" @change="$store.theme.set($event.target.value)">
+        <option value="modern">🖥️ 现代化</option>
+        <option value="minimal">◻️ 极简风</option>
+        <option value="ocean">🌊 海洋蓝</option>
+        <option value="emerald">💎 翡翠绿</option>
+        <option value="sunset">🌇 落日橙</option>
+        <option value="midnight">🌙 暗夜</option>
+        <option value="mario">🍄 马里奥</option>
+    </select>
+</div>
+
 <!-- ==================== 全局脚本 ==================== -->
 <div th:fragment="scripts">
-    <div id="app-toast-container" class="position-fixed top-0 end-0 p-3" style="z-index: 2000;"></div>
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
+    <div id="app-progress" class="app-progress" role="presentation" aria-hidden="true"></div>
+    <div id="app-toast-container" class="position-fixed top-0 end-0 p-3" style="z-index: 2000;"
+         aria-live="polite" aria-atomic="true"></div>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.9/dist/js/bootstrap.bundle.min.js"></script>
     <script>
-        // ---- Alpine: 主题 store ----
+        // ---- Alpine: 主题 store（与 <head> 预加载共用同一份白名单） ----
         document.addEventListener('alpine:init', function () {
             Alpine.store('theme', {
-                current: localStorage.getItem('theme') || 'modern',
+                current: window.__APP_THEME__ || window.normalizeTheme(
+                    (function () { try { return localStorage.getItem('theme'); } catch (e) { return null; } })()
+                ),
                 set: function (t) {
+                    t = window.normalizeTheme(t);
                     this.current = t;
                     try { localStorage.setItem('theme', t); } catch (e) { /* ignore */ }
-                    document.documentElement.setAttribute('data-theme', t);
+                    window.applyAppTheme(t);
                 }
             });
         });
 
-        // ---- 全局 Toast ----
-        window.appToast = function (message, type) {
+        // ---- 全局 Toast（可关闭、自动消失、无障碍播报） ----
+        window.appToast = function (message, type, timeout) {
             if (!message) return;
             var container = document.getElementById('app-toast-container');
             if (!container) return;
+            var icons = { success: '✅', danger: '❌', warning: '⚠️', info: 'ℹ️', primary: 'ℹ️', secondary: 'ℹ️' };
             var el = document.createElement('div');
-            el.className = 'alert alert-' + (type || 'success') + ' shadow-sm mb-2';
-            el.setAttribute('role', 'alert');
-            el.textContent = message;
+            el.className = 'alert alert-' + (type || 'success') + ' shadow-sm mb-2 app-toast d-flex align-items-start gap-2';
+            el.setAttribute('role', type === 'danger' ? 'alert' : 'status');
+            var icon = document.createElement('span');
+            icon.setAttribute('aria-hidden', 'true');
+            icon.textContent = icons[type] || icons.info;
+            var text = document.createElement('span');
+            text.className = 'flex-grow-1';
+            text.textContent = message;
+            var close = document.createElement('button');
+            close.type = 'button';
+            close.className = 'btn-close btn-close-sm';
+            close.setAttribute('aria-label', '关闭提示');
+            close.addEventListener('click', function () { el.remove(); });
+            el.appendChild(icon);
+            el.appendChild(text);
+            el.appendChild(close);
             container.appendChild(el);
-            setTimeout(function () { el.remove(); }, 3000);
+            setTimeout(function () { if (el.parentNode) { el.remove(); } }, timeout || 3500);
         };
 
         // ---- 关闭当前打开的模态框 ----
@@ -111,16 +166,96 @@
             });
         };
 
-        // ---- HTMX 请求错误统一处理 ----
+        // ---- HTMX 顶部进度条 ----
+        var progressTimer = null;
+        function showProgress() {
+            var bar = document.getElementById('app-progress');
+            if (!bar) return;
+            clearTimeout(progressTimer);
+            bar.classList.add('active');
+        }
+        function hideProgress() {
+            var bar = document.getElementById('app-progress');
+            if (!bar) return;
+            progressTimer = setTimeout(function () { bar.classList.remove('active'); }, 180);
+        }
+        document.body.addEventListener('htmx:beforeRequest', showProgress);
+        document.body.addEventListener('htmx:afterRequest', hideProgress);
+        document.body.addEventListener('htmx:sendError', function () {
+            window.appToast('网络异常，请检查连接后重试', 'danger');
+        });
+
+        // ---- HTMX 请求错误统一处理（跳转地址带 context-path） ----
         document.body.addEventListener('htmx:responseError', function (evt) {
             var xhr = evt.detail.xhr;
             if (xhr.status === 401) {
-                window.location.href = '/login';
+                window.location.href = (window.APP_BASE || '/') + 'login';
             } else {
                 window.appToast('请求失败：' + xhr.status, 'danger');
             }
         });
 
+        // ---- 任务批量操作：全选 / 已选计数 / 按钮启用状态 ----
+        window.updateTaskSelection = function () {
+            var table = document.getElementById('taskTable');
+            if (!table) return;
+            var checks = table.querySelectorAll('.task-row-check');
+            var selected = 0;
+            checks.forEach(function (c) { if (c.checked) selected++; });
+            var all = table.querySelector('#taskSelectAll');
+            if (all) {
+                all.checked = checks.length > 0 && selected === checks.length;
+                all.indeterminate = selected > 0 && selected < checks.length;
+                all.disabled = checks.length === 0;
+            }
+            var counter = document.getElementById('taskSelectedCount');
+            if (counter) { counter.textContent = '已选 ' + selected + ' 项'; counter.classList.toggle('text-primary', selected > 0); }
+            document.querySelectorAll('.js-batch-action').forEach(function (btn) {
+                btn.disabled = selected === 0;
+            });
+        };
+        document.addEventListener('change', function (evt) {
+            var target = evt.target;
+            if (!target) return;
+            if (target.id === 'taskSelectAll') {
+                var table = document.getElementById('taskTable');
+                if (table) {
+                    table.querySelectorAll('.task-row-check').forEach(function (c) { c.checked = target.checked; });
+                }
+                window.updateTaskSelection();
+            } else if (target.classList && target.classList.contains('task-row-check')) {
+                window.updateTaskSelection();
+            }
+        });
+        document.body.addEventListener('htmx:afterSwap', function () { window.updateTaskSelection(); });
+        document.addEventListener('DOMContentLoaded', function () { window.updateTaskSelection(); });
+
+        // ---- 执行日志：快捷时间范围（今天 / 近 7 天 / 近 30 天） ----
+        document.addEventListener('click', function (evt) {
+            var btn = evt.target.closest ? evt.target.closest('[data-log-range]') : null;
+            if (!btn) return;
+            var form = document.getElementById('logFilter');
+            if (!form) return;
+            var range = btn.getAttribute('data-log-range');
+            function fmt(d) {
+                var m = String(d.getMonth() + 1).padStart(2, '0');
+                var day = String(d.getDate()).padStart(2, '0');
+                return d.getFullYear() + '-' + m + '-' + day;
+            }
+            var today = new Date();
+            var end = form.querySelector('input[name="endTime"]');
+            var start = form.querySelector('input[name="startTime"]');
+            if (end) end.value = fmt(today);
+            if (start) {
+                if (range === 'today') {
+                    start.value = fmt(today);
+                } else {
+                    var from = new Date(today.getFullYear(), today.getMonth(), today.getDate() - (parseInt(range, 10) - 1));
+                    start.value = fmt(from);
+                }
+            }
+            if (form.requestSubmit) { form.requestSubmit(); } else { form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true })); }
+        });
     </script>
 </div>
 

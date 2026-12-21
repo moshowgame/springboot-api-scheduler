@@ -12,12 +12,12 @@
             <div class="d-flex gap-2" th:if="${taskId != null and !taskId.isEmpty()}">
                 <button type="button" class="btn btn-sm btn-primary"
                         data-bs-toggle="modal" data-bs-target="#assertionFormModal"
-                        th:attr="hx-get='/web/assertions/' + ${taskId} + '/edit'"
+                        th:attr="hx-get=@{'/web/assertions/' + ${taskId} + '/edit'}"
                         hx-target="#assertionFormModal .modal-content" hx-swap="innerHTML"
                         th:text="${#lists.isEmpty(assertions)} ? '配置断言' : '编辑断言'">编辑断言</button>
                 <button type="button" class="btn btn-sm btn-outline-danger"
                         th:if="${!#lists.isEmpty(assertions)}"
-                        th:attr="hx-post='/web/assertions/' + ${taskId} + '/clear'"
+                        th:attr="hx-post=@{'/web/assertions/' + ${taskId} + '/clear'}"
                         hx-target="#assertionList" hx-swap="outerHTML"
                         hx-confirm="确定清空该任务的所有断言吗？">清空</button>
             </div>

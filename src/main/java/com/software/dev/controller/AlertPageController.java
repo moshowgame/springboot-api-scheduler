@@ -5,6 +5,7 @@ import com.software.dev.entity.AlertRecord;
 import com.software.dev.entity.ApiTask;
 import com.software.dev.service.AlertService;
 import com.software.dev.service.ApiTaskService;
+import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -41,8 +42,9 @@ public class AlertPageController {
     public String page(@RequestParam(defaultValue = "1") int page,
                        @RequestParam(defaultValue = "20") int size,
                        @RequestParam(required = false) String taskName,
-                       Model model) {
-        fill(model, page, size, taskName);
+                       Model model,
+                       HttpServletRequest request) {
+        fill(model, page, size, taskName, request.getContextPath());
         return "alerts";
     }
 
@@ -50,8 +52,9 @@ public class AlertPageController {
     public String list(@RequestParam(defaultValue = "1") int page,
                        @RequestParam(defaultValue = "20") int size,
                        @RequestParam(required = false) String taskName,
-                       Model model) {
-        fill(model, page, size, taskName);
+                       Model model,
+                       HttpServletRequest request) {
+        fill(model, page, size, taskName, request.getContextPath());
         return "fragments/alert-list :: table";
     }
 
@@ -79,12 +82,13 @@ public class AlertPageController {
                              @RequestParam(defaultValue = "1") int page,
                              @RequestParam(defaultValue = "20") int size,
                              @RequestParam(required = false) String taskName,
-                             Model model) {
+                             Model model,
+                             HttpServletRequest request) {
         if (config.getEnabled() == null) {
             config.setEnabled(true);
         }
         boolean ok = alertService.saveAlertConfig(config);
-        fill(model, page, size, taskName);
+        fill(model, page, size, taskName, request.getContextPath());
         model.addAttribute("message", ok ? "警报配置保存成功" : "警报配置保存失败");
         model.addAttribute("closeModal", true);
         return "fragments/alert-list :: table";
@@ -95,9 +99,10 @@ public class AlertPageController {
                          @RequestParam(defaultValue = "1") int page,
                          @RequestParam(defaultValue = "20") int size,
                          @RequestParam(required = false) String taskName,
-                         Model model) {
+                         Model model,
+                         HttpServletRequest request) {
         alertService.enableTaskAlert(taskId, true);
-        fill(model, page, size, taskName);
+        fill(model, page, size, taskName, request.getContextPath());
         model.addAttribute("message", "已启用警报");
         return "fragments/alert-list :: table";
     }
@@ -107,14 +112,15 @@ public class AlertPageController {
                           @RequestParam(defaultValue = "1") int page,
                           @RequestParam(defaultValue = "20") int size,
                           @RequestParam(required = false) String taskName,
-                          Model model) {
+                          Model model,
+                          HttpServletRequest request) {
         alertService.enableTaskAlert(taskId, false);
-        fill(model, page, size, taskName);
+        fill(model, page, size, taskName, request.getContextPath());
         model.addAttribute("message", "已禁用警报");
         return "fragments/alert-list :: table";
     }
 
-    private void fill(Model model, int page, int size, String taskName) {
+    private void fill(Model model, int page, int size, String taskName, String contextPath) {
         if (page < 1) {
             page = 1;
         }
@@ -136,7 +142,7 @@ public class AlertPageController {
         model.addAttribute("size", size);
         model.addAttribute("total", total);
         model.addAttribute("totalPages", totalPages);
-        model.addAttribute("pageLinks", buildPageLinks(page, totalPages, size, taskName));
+        model.addAttribute("pageLinks", buildPageLinks(page, totalPages, size, taskName, contextPath));
         model.addAttribute("filterTaskName", taskName == null ? "" : taskName);
     }
 
@@ -152,13 +158,15 @@ public class AlertPageController {
     }
 
     /** 预生成分页链接 */
-    private List<Map<String, Object>> buildPageLinks(int page, int totalPages, int size, String taskName) {
+    private List<Map<String, Object>> buildPageLinks(int page, int totalPages, int size, String taskName,
+                                                     String contextPath) {
         List<Map<String, Object>> links = new ArrayList<>();
         for (int p : pageWindow(page, totalPages)) {
             Map<String, Object> link = new HashMap<>();
             link.put("num", p);
             link.put("active", p == page);
-            StringBuilder url = new StringBuilder("/web/alerts/list?page=").append(p).append("&size=").append(size);
+            StringBuilder url = new StringBuilder(contextPath == null ? "" : contextPath)
+                    .append("/web/alerts/list?page=").append(p).append("&size=").append(size);
             if (taskName != null && !taskName.isEmpty()) {
                 url.append("&taskName=").append(URLEncoder.encode(taskName, StandardCharsets.UTF_8));
             }

@@ -54,25 +54,25 @@
 
         <div class="mb-3" th:if="${resp.requestHeaders}">
             <div class="text-muted small mb-1">请求头</div>
-            <pre class="bg-light border rounded p-2 mb-0" style="max-height: 160px; overflow: auto;"
+            <pre class="bg-light border rounded p-2 mb-0 log-pre" style="max-height: 160px; overflow: auto;"
                  th:text="${resp.requestHeaders}"></pre>
         </div>
 
         <div class="mb-3" th:if="${resp.requestParams}">
             <div class="text-muted small mb-1">请求参数</div>
-            <pre class="bg-light border rounded p-2 mb-0" style="max-height: 160px; overflow: auto;"
+            <pre class="bg-light border rounded p-2 mb-0 log-pre" style="max-height: 160px; overflow: auto;"
                  th:text="${resp.requestParams}"></pre>
         </div>
 
         <div class="mb-3" th:if="${resp.responseBody}">
             <div class="text-muted small mb-1">响应体</div>
-            <pre class="bg-light border rounded p-2 mb-0" style="max-height: 280px; overflow: auto;"
+            <pre class="bg-light border rounded p-2 mb-0 log-pre" style="max-height: 280px; overflow: auto;"
                  th:text="${resp.responseBody}"></pre>
         </div>
 
         <div th:if="${resp.assertionResult}">
             <div class="text-muted small mb-1">断言结果</div>
-            <pre class="bg-light border rounded p-2 mb-0" style="max-height: 200px; overflow: auto;"
+            <pre class="bg-light border rounded p-2 mb-0 log-pre" style="max-height: 200px; overflow: auto;"
                  th:text="${resp.assertionResult}"></pre>
         </div>
     </div>

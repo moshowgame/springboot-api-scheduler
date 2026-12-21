@@ -10,12 +10,12 @@
 | 层 | 技术 | 说明 |
 |---|---|---|
 | 模板引擎 | Thymeleaf 3.1 | 服务端渲染完整页面与 HTMX 片段 |
-| 局部刷新 | HTMX 1.9.12 | 表格筛选、分页、模态框加载、行内操作 |
-| 轻交互 | Alpine.js 3.14 | 主题切换 store、Cron 快速选择助手 |
-| UI 基础 | Bootstrap 5.1.3 | 栅格、表格、模态框、表单组件 |
-| 主题 | CSS 变量 + `data-theme` | 现代化 / 马里奥像素风双主题，详见 [THEME_GUIDE.md](THEME_GUIDE.md) |
+| 局部刷新 | HTMX 2.0.11 | 表格筛选、分页、模态框加载、行内操作 |
+| 轻交互 | Alpine.js 3.17.6 | 主题切换 store、Cron 快速选择助手、登录密码显隐 |
+| UI 基础 | Bootstrap 5.3.9 | 栅格、表格、模态框、表单组件（含深色组件变量） |
+| 主题 | CSS 变量 + `data-theme` + `data-bs-theme` | 现代化 / 极简风 / 海洋蓝 / 翡翠绿 / 落日橙 / 暗夜 / 马里奥像素风七主题，详见 [THEME_GUIDE.md](THEME_GUIDE.md) |
 
-CDN：Bootstrap / Alpine / htmx 统一走 jsdelivr，字体走 Google Fonts。`layout.html` 中对本项目 CSS 引用带版本参数（`themes.css?v=1.1`），更新样式后递增版本号即可避免浏览器缓存旧样式。
+CDN：Bootstrap / Alpine / htmx 统一走 jsdelivr；马里奥像素字体已自托管在 `static/fonts/`，不再依赖 Google Fonts。`layout.html` 中对本项目 CSS 引用带版本参数（`themes.css?v=3.0`），更新样式后递增版本号即可避免浏览器缓存旧样式。
 
 ## 📁 项目结构
 
@@ -40,10 +40,14 @@ src/main/resources/
 │       ├── assertion-list.html  # 断言列表
 │       └── assertion-form.html  # 断言编辑表单
 └── static/css/
-    └── themes.css               # 双主题变量 + 全部自定义组件样式
+    └── themes.css               # 七主题变量 + Bootstrap 变量桥接 + 全部自定义组件样式
 ```
 
 页面控制器：`XxxPageController` 提供 `GET /xxx`（完整页面）与 `GET /web/xxx/*`（HTMX 片段）两类端点。
+
+> **context-path**：模板中所有应用内链接与 HTMX 请求均通过 Thymeleaf `@{...}` 生成（含 `th:hx-get` / `th:hx-post`），
+> 服务端分页链接与登录跳转在 Java 代码中拼接 `request.getContextPath()`，前端 401 跳转使用 `<meta name="app-base">`。
+> 因此设置 `server.servlet.context-path` 后无需改动任何模板。
 
 ## 🖼️ 模块一览
 
@@ -61,7 +65,7 @@ src/main/resources/
 
 ### 任务管理（/tasks）
 
-系统核心页面：批量操作栏、任务表格、行内操作（启动/暂停/执行/警报开关/删除）、新建与编辑模态框。
+系统核心页面：关键字搜索（任务名 / URL / 描述）、批量操作栏（全选、已选计数、未勾选时按钮禁用）、任务表格、行内操作（执行 / 编辑 / 「更多」下拉中的启动、暂停、警报开关、删除）、新建与编辑模态框。
 
 ![任务管理](.review/tasks-modern.png)
 
@@ -72,6 +76,8 @@ src/main/resources/
 ### 执行日志（/logs）
 
 按任务 / 起止日期筛选，服务端分页（`pageLinks` 由控制器预生成 URL，模板零表达式拼装）；「详情」打开 HTMX 加载的日志详情模态框。
+
+快捷时间「今天 / 近 7 天 / 近 30 天」一键填充日期并立即查询；支持每页 20 / 50 / 100 条，翻页自动保留筛选条件。
 
 ![执行日志](.review/logs-modern.png)
 
@@ -117,7 +123,7 @@ src/main/resources/
 <div th:replace="~{layout :: scripts}"></div>
 ```
 
-`head(title)` 负责元信息、CDN 引入与**主题预加载脚本**（读取 localStorage 提前设置 `data-theme`，避免闪烁）；`scripts` 包含 Bootstrap JS、Alpine 主题 store、全局 `appToast` / `appCloseModal` 工具与 htmx 错误统一处理。
+`head(title)` 负责元信息、CDN 引入、`<meta name="app-base">` 与**主题预加载脚本**（读取 localStorage、按白名单校验并提前设置 `data-theme` / `data-bs-theme`，避免闪烁）；`scripts` 包含 Bootstrap JS、Alpine 主题 store、全局 `appToast` / `appCloseModal`、HTMX 进度条、任务全选计数、日志快捷时间与 htmx 错误统一处理。
 
 ### 2. HTMX 局部刷新
 
@@ -125,7 +131,7 @@ src/main/resources/
 
 ```html
 <!-- 页面：筛选表单整体作为一个 htmx 触发器 -->
-<form hx-get="/web/logs/list" hx-target="#logTable" hx-swap="outerHTML">
+<form th:hx-get="@{/web/logs/list}" hx-target="#logTable" hx-swap="outerHTML">
 ```
 
 ```java
@@ -145,7 +151,7 @@ public String list(...) {
 
 ### 3. Alpine.js 使用范围
 
-- **主题切换**：`Alpine.store('theme')` + `$store.theme.set('mario')`，按钮 active 态用 `:class` 绑定。
+- **主题切换**：`Alpine.store('theme')` + 下拉框 `@change="$store.theme.set($event.target.value)"`，`set()` 内再次执行白名单校验并同步 `data-theme` / `data-bs-theme`。
 - **Cron 助手**：`task-form.html` 内 `x-data="{ cron: '...' }"`（初始值由 Thymeleaf 注入 `task?.cronExpression`，编辑时正确回显）。
 - 其余逻辑（分页、筛选、提交）全部交给 HTMX + 服务端，不引入前端状态管理。
 
@@ -167,7 +173,7 @@ public String list(...) {
 
 ### 5. 主题系统
 
-`themes.css` 用 CSS 变量定义两套主题（`:root[data-theme="modern"]` / `:root[data-theme="mario"]`），组件样式全部走变量；切换即时生效并持久化到 localStorage。设计与扩展指南见 [THEME_GUIDE.md](THEME_GUIDE.md)。
+`themes.css` 用 CSS 变量定义七套主题（`modern` / `minimal` / `ocean` / `emerald` / `sunset` / `midnight` / `mario`），并把变量桥接到 Bootstrap 5.3 的 `--bs-*` 变量；组件样式全部走变量；切换即时生效并持久化到 localStorage。`midnight` 同时设置 `data-bs-theme="dark"`，实现全站深色组件。设计与扩展指南见 [THEME_GUIDE.md](THEME_GUIDE.md)。
 
 现代化主题（默认）：
 
@@ -181,7 +187,7 @@ public String list(...) {
 
 ## 🎨 样式约定（themes.css）
 
-- 组件级自定义样式：`.method-get/post/put/delete/patch` 请求方法徽章、`.theme-btn` 主题切换按钮、`.cron-chip` / `.cron-helper` Cron 助手、`.task-card` 等。
+- 组件级自定义样式：`.method-get/post/put/delete/patch` 请求方法徽章、`.theme-select` 主题下拉选择器、`.cron-chip` / `.cron-helper` Cron 助手、`.task-card`、`.app-toast` / `.app-progress` 等。
 - 通用修正：`.btn` 恢复 `white-space: nowrap`（Bootstrap 5 移除了它，窄列中文按钮会逐字竖排）；导航链接同理。
 - 马里奥主题专门处理：像素字体较宽，`.table td` 不换行（长 URL 由 `.text-break` 子元素折行）、导航栏允许折行防撑破视口、`pre` 底色适配羊皮纸背景。
 - 表格卡片（整页大卡片）hover 仅加深阴影不位移，网格内统计卡片保留上浮效果。

@@ -36,16 +36,16 @@ public class TaskPageController {
     // ==================== 页面 ====================
 
     @GetMapping("/tasks")
-    public String page(Model model) {
-        fillTable(model, null, null);
+    public String page(@RequestParam(required = false) String keyword, Model model) {
+        fillTable(model, null, null, keyword);
         return "tasks";
     }
 
     // ==================== HTMX 片段 ====================
 
     @GetMapping("/web/tasks/list")
-    public String list(Model model) {
-        fillTable(model, null, null);
+    public String list(@RequestParam(required = false) String keyword, Model model) {
+        fillTable(model, null, null, keyword);
         return "fragments/task-list :: table";
     }
 
@@ -181,20 +181,35 @@ public class TaskPageController {
     }
 
     private String renderTable(Model model, String message) {
-        return fillTable(model, message, true);
+        return fillTable(model, message, true, null);
     }
 
-    /** 组装任务表格片段数据：任务列表 + 下游任务名映射（用于链式触发展示） */
-    private String fillTable(Model model, String message, Boolean closeModal) {
-        List<ApiTask> tasks = apiTaskService.findAll();
-        Map<String, String> taskNameById = tasks.stream()
+    /** 组装任务表格片段数据：任务列表 + 下游任务名映射（用于链式触发展示），支持关键字筛选 */
+    private String fillTable(Model model, String message, Boolean closeModal, String keyword) {
+        List<ApiTask> allTasks = apiTaskService.findAll();
+        Map<String, String> taskNameById = allTasks.stream()
                 .collect(Collectors.toMap(ApiTask::getId, t -> t.getTaskName() == null ? t.getId() : t.getTaskName(), (a, b) -> a));
+        String normalizedKeyword = keyword == null ? "" : keyword.trim();
+        List<ApiTask> tasks = allTasks;
+        if (!normalizedKeyword.isEmpty()) {
+            String kw = normalizedKeyword.toLowerCase();
+            tasks = allTasks.stream()
+                    .filter(t -> containsIgnoreCase(t.getTaskName(), kw)
+                            || containsIgnoreCase(t.getUrl(), kw)
+                            || containsIgnoreCase(t.getDescription(), kw))
+                    .toList();
+        }
         model.addAttribute("tasks", tasks);
+        model.addAttribute("keyword", normalizedKeyword);
         model.addAttribute("taskNameById", taskNameById);
         if (message != null) {
             model.addAttribute("message", message);
             model.addAttribute("closeModal", closeModal);
         }
         return "fragments/task-list :: table";
+    }
+
+    private boolean containsIgnoreCase(String value, String lowerKeyword) {
+        return value != null && value.toLowerCase().contains(lowerKeyword);
     }
 }

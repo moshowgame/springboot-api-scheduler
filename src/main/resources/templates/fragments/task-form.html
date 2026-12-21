@@ -8,7 +8,8 @@
         <h5 class="modal-title" th:text="${task != null and task.id != null} ? '编辑任务' : '新建任务'">新建任务</h5>
         <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="关闭"></button>
     </div>
-    <form hx-post="/web/tasks/save" hx-target="#taskTable" hx-swap="outerHTML"
+    <form th:hx-post="@{/web/tasks/save}" hx-target="#taskTable" hx-swap="outerHTML"
+          hx-disabled-elt="find button[type='submit']"
           th:attr="x-data=|{ triggerType: '${task?.triggerType ?: 'CRON'}', cron: '${task?.cronExpression ?: ''}', nextTaskId: '${task?.nextTaskId ?: ''}' }|">
         <input type="hidden" name="triggerType" :value="triggerType">
         <div class="modal-body">
