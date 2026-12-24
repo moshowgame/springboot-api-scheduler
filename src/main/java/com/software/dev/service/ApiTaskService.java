@@ -21,4 +21,9 @@ public interface ApiTaskService {
     void pauseTask(String id);
     
     void executeTask(String id);
+
+    /**
+     * 复制任务配置生成一个已暂停的副本（含断言），返回新任务 id；原任务不存在时返回 null。
+     */
+    String duplicateTask(String id);
 }

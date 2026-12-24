@@ -12,7 +12,8 @@ src/main/resources/sql/
 └── incremental/                    # 版本化增量脚本（唯一权威增量入口）
     ├── V1.0.1__add_assertions.sql  # 断言功能
     ├── V1.0.2__add_alert.sql       # 警报功能
-    └── V1.1.0__add_chain_trigger.sql # 任务编排（链式触发）
+    ├── V1.1.0__add_chain_trigger.sql # 任务编排（链式触发）
+    └── V1.2.0__add_env_variable.sql # 环境变量（加密存储）
 ```
 
 命名规则：`V<版本号>__<说明>.sql`，版本号语义化且**必须递增**（比较按数字分段：

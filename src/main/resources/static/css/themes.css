@@ -892,6 +892,23 @@ pre {
     font-weight: 500;
 }
 
+/* 环境变量：变量名等宽展示，变量值仅显示掩码 */
+.env-key {
+    font-size: 0.85rem;
+    color: var(--primary-color);
+    background: var(--bg-secondary);
+    border-radius: 6px;
+    padding: 0.2rem 0.45rem;
+}
+
+.secret-mask {
+    display: inline-block;
+    letter-spacing: 0.12em;
+    color: var(--text-muted);
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    user-select: none;
+}
+
 /* 任务卡片（兼容保留） */
 .task-card {
     padding: 15px;
@@ -1198,6 +1215,13 @@ pre {
     .task-header { flex-direction: column; align-items: flex-start; }
     .detail-item { flex-direction: column; gap: 4px; }
     .detail-label { min-width: auto; }
+}
+
+/* 导航项增多后，在 lg 断点附近适当收紧间距，避免中等宽度屏幕拥挤 */
+@media (min-width: 992px) and (max-width: 1399.98px) {
+    .navbar-brand { font-size: 1rem; }
+    .navbar .nav-link { padding: 0.36rem 0.5rem; font-size: 0.9rem; }
+    .theme-select { min-width: 118px; }
 }
 
 @media (prefers-reduced-motion: reduce) {

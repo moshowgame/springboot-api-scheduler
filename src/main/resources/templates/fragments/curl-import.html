@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<body>
+
+<!-- ==================== cURL 导入对话框 ==================== -->
+<div th:fragment="modalContent">
+    <div class="modal-header">
+        <h5 class="modal-title">📋 导入 cURL</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="关闭"></button>
+    </div>
+    <form th:hx-post="@{/web/tasks/import-curl}" hx-target="#curlImportModal .modal-content" hx-swap="innerHTML"
+          hx-disabled-elt="find button[type='submit']">
+        <div class="modal-body">
+            <div th:if="${error}" class="alert alert-danger py-2 small" role="alert" th:text="${error}">解析失败</div>
+            <label class="form-label" for="curlCommand">粘贴 cURL 命令</label>
+            <textarea class="form-control font-monospace" id="curlCommand" name="curlCommand" rows="9" required
+                      placeholder="curl 'https://api.example.com/v1/users' -H 'Authorization: Bearer xxx' -H 'Content-Type: application/json' -d '{&quot;name&quot;:&quot;Alice&quot;}'"
+                      th:text="${curlCommand}"></textarea>
+            <div class="form-text">
+                支持 <code>-X/--request</code>、<code>-H/--header</code>、<code>-d/--data*</code>、<code>--json</code>、
+                <code>-G/--get</code>、<code>-u/--user</code>、<code>-m/--max-time</code>、<code>--url</code> 等常用参数；
+                变量占位符（如 <code>${API_TOKEN}</code>）会原样保留。解析结果先填入新建表单，确认后才会保存。
+            </div>
+            <div class="form-text">暂不支持 multipart 表单（<code>-F</code>）与从文件读取请求体（<code>-d @file</code>）。</div>
+        </div>
+        <div class="modal-footer">
+            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+            <button type="submit" class="btn btn-primary">解析并填入</button>
+        </div>
+    </form>
+</div>
+
+</body>
+</html>

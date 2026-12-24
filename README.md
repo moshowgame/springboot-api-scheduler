@@ -23,6 +23,8 @@
 - **🔄 热更新**: 支持动态添加/修改任务，无需重启服务
 - **✅ 断言验证**: 支持对API响应结果进行断言验证
 - **🔔 警报通知**: 支持基于断言失败率的警报通知机制
+- **🔐 环境变量**: 支持加密存储的环境变量，在任务 URL / 请求头 / 请求体中用 `${KEY}` 引用
+- **📋 快速建任务**: 支持 cURL 命令导入、复制任务
 - **📈 数据统计**: 多维度数据分析，可视化图表展示
 
 ### 📷 系统截图
@@ -102,6 +104,10 @@
 - ✅ **自定义配置** - Headers、Parameters完全可控
 - ✅ **智能调度** - Cron表达式定时调度，内置丰富模板
 - ✅ **实时控制** - 启动/暂停/立即执行，一键操作
+- ✅ **批量停启用** - 勾选任务后批量启用/停用调度（也支持批量启停警报、批量删除）
+- ✅ **cURL 导入** - 粘贴 curl 命令自动解析方法、URL、请求头、请求体与超时，确认后保存
+- ✅ **复制任务** - 一键生成暂停的副本（含断言配置），副本不继承下游触发关系
+- ✅ **环境变量** - 变量值加密存储、页面掩码展示；任务中用 `${KEY}` 引用，执行时在服务端解密替换
 
 ### 📊 日志监控
 - ✅ **完整记录** - 请求URL、方法、Headers、参数全记录
@@ -404,6 +410,16 @@ java -jar target/springboot-api-scheduler-1.0-SNAPSHOT.jar --server.servlet.cont
 
 页面链接、HTMX 片段请求（`th:hx-get` / `th:hx-post`）、静态资源、分页链接、未登录跳转（含 `HX-Redirect`）与前端 401 登录跳转均已适配 context-path。
 
+### 🔐 环境变量（加密存储）
+
+- 在导航栏「🔐 环境变量」中维护变量（如 `API_TOKEN`、`BASE_URL`），值使用 jasypt 加密后写入 `env_variable.var_value`，页面/列表只展示 `••••••••` 掩码，编辑时留空表示保持原值
+- 在任务的「请求地址」「请求头」「请求参数（请求体）」中用 `${变量名}` 引用，例如：
+  - URL：`https://api.example.com/v1/users?token=${API_TOKEN}`
+  - 请求头：`{"Authorization": "Bearer ${API_TOKEN}"}`
+- 执行时仅解密**启用**的变量并替换；若引用了未定义或已停用的变量，任务会直接失败并在执行日志的错误信息中提示变量名
+- 执行日志（`api_response`）保存的是未解析的原始模板（仍为 `${API_TOKEN}`），不会把明文密钥写入请求日志
+- 已有数据库升级请执行 `sql/incremental/V1.2.0__add_env_variable.sql`（或直接运行 `IncrementalDdlRunner`）
+
 ### 🔐 依赖升级说明
 
 - Spring Boot 4.x 将 Web MVC 拆分为 `spring-boot-starter-webmvc`，OkHttp 5.x 的 JVM 实现坐标改为 `okhttp-jvm`，本项目已同步调整。
@@ -465,6 +481,7 @@ java -jar target/springboot-api-scheduler-1.0-SNAPSHOT.jar --server.servlet.cont
 
 | 日期         | 更新内容                                                                                                            |
 |------------|-----------------------------------------------------------------------------------------------------------------|
+| 2026-12-24 | 🔔 警报迭代 1：按任务独立保存与检查配置（修复多任务互相覆盖）、失败判定纳入网络/超时错误与 HTTP≥400（不再只看断言）、保存参数校验、支持 PUT 通知与正确解析 JSON 请求头、保持每小时检查、文档同步 ✅ 任务管理：cURL 导入（`CurlParser`）、复制任务（暂停副本并复制断言）、加密环境变量与 `${KEY}` 占位符解析（列表掩码、日志不落密钥）、批量启用/停用（兼容原 start/pause action）✅ 修正任务超时默认值为 30000 毫秒 ✅ 新增 V1.2.0 增量 SQL 与 34 个单元测试 |
 | 2026-12-21 | 🔐 依赖全面升级：Spring Boot 4.2.1 / MyBatis 3.6.0 / OkHttp 5.5.1 / fastjson2 2.0.66 / PostgreSQL 42.7.15 / jasypt 6.0.0 / Bootstrap 5.3.9 / htmx 2.0.11 / Alpine 3.17.6 ✅ Log4j2 迁移至 Logback（logback-spring.xml）✅ 七套主题，新增极简风/海洋蓝/翡翠绿/落日橙/暗夜（全站深色，感谢@[yangjinhe](https://github.com/yangjinhe)的PR）✅ 主题切换改为下拉选择并增加白名单校验与非法值回退 ✅ 全面适配 `server.servlet.context-path` ✅ UI 易用性：任务搜索、全选/批量操作栏、操作下拉菜单、日志快捷时间与每页条数、密码显隐、Toast/进度条等 |
 | 2026-11-08 | ✅ 请求方法扩展为 GET/HEAD/POST/PUT/DELETE/PATCH，非 GET 请求体统一取 `parameters`（DELETE 可选带体）✅ 超时改用 OkHttp `callTimeout` 按毫秒覆盖全链路 ✅ `api_response` 响应日志新增 30 天自动清理（每天 02:00） |
 | 2026-10-10 | ✅ 新增简易任务编排：触发类型（定时调度/被链式调用）、完成后按条件（任意/断言成功/断言失败）链式触发下游任务、任务链可视化页面 /chains ✅ 新增版本化增量 DDL 管理与执行时间记录 [SQL_INCREMENTAL_GUIDE.md](SQL_INCREMENTAL_GUIDE.md) |

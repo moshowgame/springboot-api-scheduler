@@ -1,6 +1,7 @@
 package com.software.dev.service.impl;
 
 import com.alibaba.fastjson2.JSON;
+import com.alibaba.fastjson2.JSONObject;
 import com.software.dev.entity.AlertConfig;
 import com.software.dev.entity.AlertRecord;
 import com.software.dev.entity.ApiResponse;
@@ -18,6 +19,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
+import java.net.URI;
+import java.util.LinkedHashMap;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -42,30 +45,91 @@ public class AlertServiceImpl implements AlertService {
     @Override
     @Transactional
     public boolean saveAlertConfig(AlertConfig alertConfig) {
+        validateAlertConfig(alertConfig);
+        LocalDateTime now = LocalDateTime.now();
+        // 每个任务独立保存一条配置（数据库 alert_config.task_id 唯一）
+        AlertConfig existing = alertConfigMapper.selectByTaskId(alertConfig.getTaskId());
+        if (existing != null) {
+            alertConfig.setId(existing.getId());
+            alertConfig.setCreateTime(existing.getCreateTime());
+            alertConfig.setUpdateTime(now);
+            alertConfigMapper.update(alertConfig);
+        } else {
+            alertConfig.setId(UUID.randomUUID().toString());
+            alertConfig.setCreateTime(now);
+            alertConfig.setUpdateTime(now);
+            alertConfigMapper.insert(alertConfig);
+        }
+
+        // 更新任务的警报启用状态
+        apiTaskMapper.updateTaskAlertEnabled(alertConfig.getTaskId(), alertConfig.getEnabled());
+        return true;
+    }
+
+    /**
+     * 校验警报配置，非法时抛出 IllegalArgumentException（由页面/接口层转换为友好提示）。
+     */
+    private void validateAlertConfig(AlertConfig config) {
+        if (config == null) {
+            throw new IllegalArgumentException("警报配置不能为空");
+        }
+        if (config.getTaskId() == null || config.getTaskId().isBlank()) {
+            throw new IllegalArgumentException("请选择要配置警报的任务");
+        }
+        if (apiTaskMapper.findById(config.getTaskId()) == null) {
+            throw new IllegalArgumentException("任务不存在或已被删除");
+        }
+        if (config.getFailureRateThreshold() == null
+                || config.getFailureRateThreshold() < 1 || config.getFailureRateThreshold() > 100) {
+            throw new IllegalArgumentException("失败率阈值必须在 1-100 之间");
+        }
+        if (config.getCheckInterval() == null || config.getCheckInterval() < 1 || config.getCheckInterval() > 1440) {
+            throw new IllegalArgumentException("检查间隔必须在 1-1440 分钟之间");
+        }
+        String apiUrl = config.getApiUrl() == null ? "" : config.getApiUrl().trim();
+        if (apiUrl.isEmpty()) {
+            throw new IllegalArgumentException("警报 API 地址不能为空");
+        }
         try {
-            // 检查是否已存在警报配置（整个系统只保留一条配置记录）
-            List<AlertConfig> existingConfigs = alertConfigMapper.selectAll();
-            AlertConfig existingConfig = existingConfigs.isEmpty() ? null : existingConfigs.get(0);
-
-            if (existingConfig != null) {
-                // 更新现有配置
-                alertConfig.setId(existingConfig.getId());
-                alertConfigMapper.update(alertConfig);
-            } else {
-                // 创建新配置
-                alertConfig.setId(UUID.randomUUID().toString());
-                alertConfig.setCreateTime(LocalDateTime.now());
-                alertConfig.setUpdateTime(LocalDateTime.now());
-                alertConfigMapper.insert(alertConfig);
+            URI uri = URI.create(apiUrl);
+            String scheme = uri.getScheme();
+            if (scheme == null || !("http".equalsIgnoreCase(scheme) || "https".equalsIgnoreCase(scheme))
+                    || uri.getHost() == null) {
+                throw new IllegalArgumentException("警报 API 地址必须是合法的 http/https 地址");
             }
+        } catch (IllegalArgumentException e) {
+            throw new IllegalArgumentException("警报 API 地址必须是合法的 http/https 地址");
+        }
+        config.setApiUrl(apiUrl);
 
-            // 更新任务的警报启用状态
-            apiTaskMapper.updateTaskAlertEnabled(alertConfig.getTaskId(), alertConfig.getEnabled());
+        String method = config.getHttpMethod() == null || config.getHttpMethod().isBlank()
+                ? "POST" : config.getHttpMethod().trim().toUpperCase();
+        if (!"GET".equals(method) && !"POST".equals(method) && !"PUT".equals(method)) {
+            throw new IllegalArgumentException("请求方法仅支持 GET / POST / PUT");
+        }
+        config.setHttpMethod(method);
 
-            return true;
-        } catch (Exception e) {
-            log.error("保存警报配置失败", e);
-            return false;
+        String headers = config.getHeaders();
+        if (headers != null && !headers.isBlank()) {
+            try {
+                Object parsed = JSON.parse(headers);
+                if (!(parsed instanceof JSONObject)) {
+                    throw new IllegalArgumentException("请求头必须是合法的 JSON 对象");
+                }
+                config.setHeaders(JSON.toJSONString(parsed));
+            } catch (IllegalArgumentException e) {
+                throw e;
+            } catch (Exception e) {
+                throw new IllegalArgumentException("请求头必须是合法的 JSON 对象");
+            }
+        } else {
+            config.setHeaders(null);
+        }
+        if (config.getBody() != null && config.getBody().isBlank()) {
+            config.setBody(null);
+        }
+        if (config.getEnabled() == null) {
+            config.setEnabled(true);
         }
     }
 
@@ -105,26 +169,27 @@ public class AlertServiceImpl implements AlertService {
     @Scheduled(cron = "0 0 * * * ?")
     public void checkAndTriggerAlerts() {
         try {
-            // 获取启用警报的任务列表
-            List<ApiTask> alertEnabledTasks = apiTaskMapper.findAlertEnabledTasks(true);
-            
-            // 获取警报配置（系统中只有一条配置记录）
-            List<AlertConfig> allConfigs = alertConfigMapper.selectAll();
-            if (allConfigs.isEmpty()) {
-                log.info("未找到警报配置，跳过检查");
+            // 每个任务使用自己的警报配置（阈值、窗口、通知地址互不影响）
+            List<AlertConfig> enabledConfigs = alertConfigMapper.selectAllEnabled();
+            if (enabledConfigs.isEmpty()) {
+                log.info("未找到启用的警报配置，跳过检查");
                 return;
             }
-            AlertConfig config = allConfigs.get(0);
-            
-            for (ApiTask task : alertEnabledTasks) {
-                // 检查任务在检查间隔时间内的断言失败率
+            int checked = 0;
+            for (AlertConfig config : enabledConfigs) {
+                ApiTask task = apiTaskMapper.findById(config.getTaskId());
+                if (task == null) {
+                    log.warn("警报配置关联的任务不存在，跳过: {}", config.getTaskId());
+                    continue;
+                }
+                if (!Boolean.TRUE.equals(task.getAlertEnabled())) {
+                    continue;
+                }
                 checkTaskFailureRate(config, task);
-            }
-            
-            // 更新最后检查时间
-            if (!alertEnabledTasks.isEmpty()) {
                 alertConfigMapper.updateLastCheckTime(config.getId());
+                checked++;
             }
+            log.info("警报检查完成，共检查 {} 个任务", checked);
         } catch (Exception e) {
             log.error("检查警报失败", e);
         }
@@ -148,16 +213,17 @@ public class AlertServiceImpl implements AlertService {
                 return; // 没有执行记录，不触发警报
             }
 
-            // 计算失败率
+            // 计算失败率：网络/超时错误（ERROR）、HTTP 状态码 >= 400、断言失败均视为失败
             int totalCount = responses.size();
             long failureCount = responses.stream()
-                    .filter(r -> r.getAllAssertionsPassed() != null && !r.getAllAssertionsPassed())
+                    .filter(this::isFailureResponse)
                     .count();
 
-            int failureRate = totalCount > 0 ? (int) ((failureCount * 100) / totalCount) : 0;
+            double rawFailureRate = totalCount > 0 ? failureCount * 100.0 / totalCount : 0;
+            int failureRate = (int) Math.round(rawFailureRate);
 
             // 检查是否超过阈值
-            if (failureRate >= config.getFailureRateThreshold()) {
+            if (totalCount > 0 && rawFailureRate >= config.getFailureRateThreshold()) {
                 // 触发警报
                 triggerAlert(config, task, failureRate, (int) failureCount, totalCount);
             }
@@ -166,11 +232,27 @@ public class AlertServiceImpl implements AlertService {
         }
     }
 
+    /**
+     * 单次执行是否失败：网络/超时错误、HTTP 4xx/5xx、断言未通过，任一满足即视为失败。
+     */
+    public boolean isFailureResponse(ApiResponse response) {
+        if (response == null) {
+            return false;
+        }
+        if ("ERROR".equalsIgnoreCase(response.getStatus())) {
+            return true;
+        }
+        if (response.getResponseCode() != null && response.getResponseCode() >= 400) {
+            return true;
+        }
+        return Boolean.FALSE.equals(response.getAllAssertionsPassed());
+    }
+
     private void triggerAlert(AlertConfig config, ApiTask task, int failureRate, int failureCount, int totalCount) {
         try {
             // 构建警报消息
             String alertMessage = String.format(
-                    "任务 [%s] 在过去%d分钟内的断言失败率为 %d%% (%d/%d)，超过阈值 %d%%",
+                    "任务 [%s] 在过去%d分钟内的失败率为 %d%% (%d/%d)，达到或超过阈值 %d%%",
                     task.getTaskName(), config.getCheckInterval(), failureRate, failureCount, totalCount, config.getFailureRateThreshold()
             );
 
@@ -183,7 +265,10 @@ public class AlertServiceImpl implements AlertService {
                         .replace("${taskName}", task.getTaskName())
                         .replace("${failureRate}", failureRate + "%")
                         .replace("${failureCount}", String.valueOf(failureCount))
-                        .replace("${totalCount}", String.valueOf(totalCount));
+                        .replace("${totalCount}", String.valueOf(totalCount))
+                        .replace("${threshold}", String.valueOf(config.getFailureRateThreshold()))
+                        .replace("${checkInterval}", String.valueOf(config.getCheckInterval()))
+                        .replace("${failureRateValue}", String.valueOf(failureRate));
             }
             
             // 准备API URL，支持变量替换
@@ -194,15 +279,17 @@ public class AlertServiceImpl implements AlertService {
                         .replace("${taskName}", task.getTaskName())
                         .replace("${failureRate}", failureRate + "%")
                         .replace("${failureCount}", String.valueOf(failureCount))
-                        .replace("${totalCount}", String.valueOf(totalCount));
+                        .replace("${totalCount}", String.valueOf(totalCount))
+                        .replace("${threshold}", String.valueOf(config.getFailureRateThreshold()))
+                        .replace("${checkInterval}", String.valueOf(config.getCheckInterval()))
+                        .replace("${failureRateValue}", String.valueOf(failureRate));
             }
 
             // 解析请求头
             Map<String, String> headers = new HashMap<>();
             String configHeaders = config.getHeaders();
             if (configHeaders != null && !configHeaders.isEmpty()) {
-                // 简单解析JSON格式的headers
-                headers = parseJsonToMap(configHeaders);
+                headers = parseHeaders(configHeaders);
             }
             
             // 解析参数
@@ -240,25 +327,20 @@ public class AlertServiceImpl implements AlertService {
         }
     }
 
-    private Map<String, String> parseJsonToMap(String json) {
-        Map<String, String> map = new HashMap<>();
+    /**
+     * 使用 fastjson2 解析请求头 JSON，正确处理值中的逗号、冒号、转义字符等。
+     */
+    private Map<String, String> parseHeaders(String json) {
+        Map<String, String> map = new LinkedHashMap<>();
         try {
-            // 简单的JSON解析，只处理一级键值对
             if (json == null || json.trim().isEmpty()) {
                 return map;
             }
-
-            json = json.trim();
-            if (json.startsWith("{") && json.endsWith("}")) {
-                json = json.substring(1, json.length() - 1);
-
-                String[] pairs = json.split(",");
-                for (String pair : pairs) {
-                    String[] keyValue = pair.split(":", 2);
-                    if (keyValue.length == 2) {
-                        String key = keyValue[0].trim().replaceAll("\"", "");
-                        String value = keyValue[1].trim().replaceAll("\"", "");
-                        map.put(key, value);
+            JSONObject object = JSON.parseObject(json);
+            if (object != null) {
+                for (Map.Entry<String, Object> entry : object.entrySet()) {
+                    if (entry.getKey() != null && entry.getValue() != null) {
+                        map.put(entry.getKey(), String.valueOf(entry.getValue()));
                     }
                 }
             }

@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.software.dev.mapper.EnvVariableMapper">
+
+    <sql id="columns">
+        id, var_key as varKey, var_value as varValue, description, enabled,
+        create_time as createTime, update_time as updateTime
+    </sql>
+
+    <select id="selectAll" resultType="com.software.dev.entity.EnvVariable">
+        SELECT <include refid="columns"/> FROM env_variable ORDER BY var_key ASC
+    </select>
+
+    <select id="selectAllEnabled" resultType="com.software.dev.entity.EnvVariable">
+        SELECT <include refid="columns"/> FROM env_variable WHERE enabled = true ORDER BY var_key ASC
+    </select>
+
+    <select id="selectById" resultType="com.software.dev.entity.EnvVariable">
+        SELECT <include refid="columns"/> FROM env_variable WHERE id = #{id}
+    </select>
+
+    <select id="selectByKey" resultType="com.software.dev.entity.EnvVariable">
+        SELECT <include refid="columns"/> FROM env_variable WHERE var_key = #{varKey}
+    </select>
+
+    <insert id="insert" parameterType="com.software.dev.entity.EnvVariable">
+        INSERT INTO env_variable (id, var_key, var_value, description, enabled, create_time, update_time)
+        VALUES (#{id}, #{varKey}, #{varValue}, #{description}, #{enabled}, #{createTime}, #{updateTime})
+    </insert>
+
+    <update id="update" parameterType="com.software.dev.entity.EnvVariable">
+        UPDATE env_variable
+        SET var_key = #{varKey},
+            var_value = #{varValue},
+            description = #{description},
+            enabled = #{enabled},
+            update_time = #{updateTime}
+        WHERE id = #{id}
+    </update>
+
+    <update id="updateEnabled">
+        UPDATE env_variable SET enabled = #{enabled}, update_time = NOW() WHERE id = #{id}
+    </update>
+
+    <delete id="deleteById">
+        DELETE FROM env_variable WHERE id = #{id}
+    </delete>
+
+</mapper>

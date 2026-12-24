@@ -15,7 +15,7 @@
 | UI 基础 | Bootstrap 5.3.9 | 栅格、表格、模态框、表单组件（含深色组件变量） |
 | 主题 | CSS 变量 + `data-theme` + `data-bs-theme` | 现代化 / 极简风 / 海洋蓝 / 翡翠绿 / 落日橙 / 暗夜 / 马里奥像素风七主题，详见 [THEME_GUIDE.md](THEME_GUIDE.md) |
 
-CDN：Bootstrap / Alpine / htmx 统一走 jsdelivr；马里奥像素字体已自托管在 `static/fonts/`，不再依赖 Google Fonts。`layout.html` 中对本项目 CSS 引用带版本参数（`themes.css?v=3.0`），更新样式后递增版本号即可避免浏览器缓存旧样式。
+CDN：Bootstrap / Alpine / htmx 统一走 jsdelivr；马里奥像素字体已自托管在 `static/fonts/`，不再依赖 Google Fonts。`layout.html` 中对本项目 CSS 引用带版本参数（`themes.css?v=3.1`），更新样式后递增版本号即可避免浏览器缓存旧样式。
 
 ## 📁 项目结构
 
@@ -29,16 +29,20 @@ src/main/resources/
 │   ├── logs.html                # 执行日志
 │   ├── alerts.html              # 警报记录
 │   ├── assertions.html          # 断言配置
+│   ├── env.html                 # 环境变量（加密存储，掩码展示）
 │   └── fragments/               # HTMX 片段（局部刷新的返回内容）
 │       ├── dashboard-stats.html # 统计卡片 + 趋势/分布表
 │       ├── task-list.html       # 任务表格
 │       ├── task-form.html       # 任务新建/编辑表单（含 Cron 助手）
+│       ├── curl-import.html     # cURL 导入对话框
 │       ├── log-list.html        # 日志表格（分页）
 │       ├── log-detail.html      # 日志详情模态框内容
 │       ├── alert-list.html      # 警报记录表格
 │       ├── alert-config.html    # 警报配置表单
 │       ├── assertion-list.html  # 断言列表
-│       └── assertion-form.html  # 断言编辑表单
+│       ├── assertion-form.html  # 断言编辑表单
+│       ├── env-list.html        # 环境变量列表（批量启停/删除）
+│       └── env-form.html        # 环境变量新建/编辑表单（值不回显）
 └── static/css/
     └── themes.css               # 七主题变量 + Bootstrap 变量桥接 + 全部自定义组件样式
 ```
@@ -65,7 +69,13 @@ src/main/resources/
 
 ### 任务管理（/tasks）
 
-系统核心页面：关键字搜索（任务名 / URL / 描述）、批量操作栏（全选、已选计数、未勾选时按钮禁用）、任务表格、行内操作（执行 / 编辑 / 「更多」下拉中的启动、暂停、警报开关、删除）、新建与编辑模态框。
+系统核心页面：关键字搜索（任务名 / URL / 描述）、批量操作栏（全选、已选计数、未勾选时按钮禁用；批量启用/停用调度、批量启停警报、批量删除）、任务表格、行内操作（执行 / 编辑 / 「更多」下拉中的启动、暂停、复制任务、警报开关、删除）、新建与编辑模态框。
+
+**cURL 导入**：右上角「导入 cURL」打开对话框，解析成功后通过 `HX-Retarget` 把结果渲染进任务表单模态框并预填方法、URL、请求头、请求体/参数与超时（毫秒），确认后才保存；解析失败时保留输入并在 cURL 对话框内显示错误。解析器在 `CurlParser`（服务端，有独立单元测试）。
+
+**环境变量**（`/env`）：变量值使用 jasypt 加密存库，列表与响应 HTML 只出现掩码，编辑时值输入框为空（留空保持原值）。任务执行时服务端把 URL / 请求头 / 请求体中的 `${KEY}` 替换为解密值；执行日志保存未解析的模板。
+
+**超时单位**：任务表单「超时(毫秒)」，新建默认 30000；cURL `--max-time` 秒数会换算为毫秒。
 
 ![任务管理](.review/tasks-modern.png)
 
@@ -123,7 +133,7 @@ src/main/resources/
 <div th:replace="~{layout :: scripts}"></div>
 ```
 
-`head(title)` 负责元信息、CDN 引入、`<meta name="app-base">` 与**主题预加载脚本**（读取 localStorage、按白名单校验并提前设置 `data-theme` / `data-bs-theme`，避免闪烁）；`scripts` 包含 Bootstrap JS、Alpine 主题 store、全局 `appToast` / `appCloseModal`、HTMX 进度条、任务全选计数、日志快捷时间与 htmx 错误统一处理。
+`head(title)` 负责元信息、CDN 引入、`<meta name="app-base">` 与**主题预加载脚本**（读取 localStorage、按白名单校验并提前设置 `data-theme` / `data-bs-theme`，避免闪烁）；`scripts` 包含 Bootstrap JS、Alpine 主题 store、全局 `appToast` / `appCloseModal` / `appSwapModal`、HTMX 进度条、任务与环境变量全选计数、日志快捷时间与 htmx 错误统一处理。
 
 ### 2. HTMX 局部刷新
 

@@ -7,7 +7,7 @@
     <title th:text="${title} + ' - API Scheduler'">API Scheduler</title>
     <link rel="icon" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA2NCA2NCI+PGRlZnM+PGxpbmVhckdyYWRpZW50IGlkPSJnIiB4MT0iMCIgeTE9IjAiIHgyPSIxIiB5Mj0iMSI+PHN0b3Agb2Zmc2V0PSIwIiBzdG9wLWNvbG9yPSIjNjM2NmYxIi8+PHN0b3Agb2Zmc2V0PSIxIiBzdG9wLWNvbG9yPSIjOGI1Y2Y2Ii8+PC9saW5lYXJHcmFkaWVudD48L2RlZnM+PHJlY3Qgd2lkdGg9IjY0IiBoZWlnaHQ9IjY0IiByeD0iMTQiIGZpbGw9InVybCgjZykiLz48dGV4dCB4PSIzMiIgeT0iNDUiIGZvbnQtc2l6ZT0iMzQiIHRleHQtYW5jaG9yPSJtaWRkbGUiPiYjMTI4NjQwOzwvdGV4dD48L3N2Zz4=">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.9/dist/css/bootstrap.min.css" rel="stylesheet">
-    <link th:href="@{/css/themes.css(v=3.0)}" rel="stylesheet">
+    <link th:href="@{/css/themes.css(v=3.1)}" rel="stylesheet">
     <script>
         // 尽早应用主题，避免刷新闪烁；同时对 localStorage 做白名单校验，非法值回退默认主题
         (function () {
@@ -77,6 +77,11 @@
                     <a class="nav-link" th:href="@{/assertions}"
                        th:classappend="${active == 'assertions'} ? 'active' : ''"
                        th:attr="aria-current=${active == 'assertions'} ? 'page' : null">✅ 断言配置</a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" th:href="@{/env}"
+                       th:classappend="${active == 'env'} ? 'active' : ''"
+                       th:attr="aria-current=${active == 'env'} ? 'page' : null">🔐 环境变量</a>
                 </li>
                 <li class="nav-item">
                     <a class="nav-link" th:href="@{/chains}"
@@ -166,6 +171,31 @@
             });
         };
 
+        // ---- 模态框切换：关闭 fromId 后打开 toId（cURL 导入成功 -> 打开任务表单） ----
+        window.appShowModal = function (id) {
+            var el = document.getElementById(id);
+            if (!el) return;
+            bootstrap.Modal.getOrCreateInstance(el).show();
+        };
+        window.appSwapModal = function (fromId, toId) {
+            var fromEl = document.getElementById(fromId);
+            var fromModal = fromEl ? bootstrap.Modal.getInstance(fromEl) : null;
+            var opened = false;
+            function openTarget() {
+                if (opened) return;
+                opened = true;
+                window.appShowModal(toId);
+            }
+            if (fromModal) {
+                fromEl.addEventListener('hidden.bs.modal', openTarget, { once: true });
+                fromModal.hide();
+                // 兜底：某些情况下 hidden 事件未触发时也能打开目标模态框
+                setTimeout(openTarget, 450);
+            } else {
+                openTarget();
+            }
+        };
+
         // ---- HTMX 顶部进度条 ----
         var progressTimer = null;
         function showProgress() {
@@ -229,6 +259,41 @@
         });
         document.body.addEventListener('htmx:afterSwap', function () { window.updateTaskSelection(); });
         document.addEventListener('DOMContentLoaded', function () { window.updateTaskSelection(); });
+
+        // ---- 环境变量批量操作：全选 / 已选计数 / 按钮启用状态 ----
+        window.updateEnvSelection = function () {
+            var table = document.getElementById('envTable');
+            if (!table) return;
+            var checks = table.querySelectorAll('.env-row-check');
+            var selected = 0;
+            checks.forEach(function (c) { if (c.checked) selected++; });
+            var all = table.querySelector('#envSelectAll');
+            if (all) {
+                all.checked = checks.length > 0 && selected === checks.length;
+                all.indeterminate = selected > 0 && selected < checks.length;
+                all.disabled = checks.length === 0;
+            }
+            var counter = document.getElementById('envSelectedCount');
+            if (counter) { counter.textContent = '已选 ' + selected + ' 项'; counter.classList.toggle('text-primary', selected > 0); }
+            document.querySelectorAll('.js-env-batch-action').forEach(function (btn) {
+                btn.disabled = selected === 0;
+            });
+        };
+        document.addEventListener('change', function (evt) {
+            var target = evt.target;
+            if (!target) return;
+            if (target.id === 'envSelectAll') {
+                var table = document.getElementById('envTable');
+                if (table) {
+                    table.querySelectorAll('.env-row-check').forEach(function (c) { c.checked = target.checked; });
+                }
+                window.updateEnvSelection();
+            } else if (target.classList && target.classList.contains('env-row-check')) {
+                window.updateEnvSelection();
+            }
+        });
+        document.body.addEventListener('htmx:afterSwap', function () { window.updateEnvSelection(); });
+        document.addEventListener('DOMContentLoaded', function () { window.updateEnvSelection(); });
 
         // ---- 执行日志：快捷时间范围（今天 / 近 7 天 / 近 30 天） ----
         document.addEventListener('click', function (evt) {

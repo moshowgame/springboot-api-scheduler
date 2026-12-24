@@ -17,24 +17,27 @@
             <input type="hidden" name="taskId" th:value="${config?.taskId}">
 
             <div class="alert alert-info py-2 small">
-                当任务在检查间隔内的断言失败率达到阈值时，系统会向下方配置的 API 地址发送通知。
+                当任务在检查间隔内的失败率达到阈值时，系统会向下方配置的 API 地址发送通知。
+                失败包括网络/超时错误、HTTP 状态码 ≥ 400 以及断言未通过；每个任务独立保存配置。
             </div>
 
             <div class="row g-3">
                 <div class="col-md-6">
                     <label class="form-label">失败率阈值 (%)</label>
-                    <input type="number" class="form-control" name="failureRateThreshold" min="0" max="100"
+                    <input type="number" class="form-control" name="failureRateThreshold" min="1" max="100" required
                            th:value="${config?.failureRateThreshold} ?: 50">
+                    <div class="form-text">取值范围 1-100，达到或超过该值即触发警报。</div>
                 </div>
                 <div class="col-md-6">
                     <label class="form-label">检查间隔 (分钟)</label>
-                    <input type="number" class="form-control" name="checkInterval" min="1"
+                    <input type="number" class="form-control" name="checkInterval" min="1" max="1440" required
                            th:value="${config?.checkInterval} ?: 60">
+                    <div class="form-text">统计窗口大小，取值 1-1440；系统每小时检查一次。</div>
                 </div>
 
                 <div class="col-md-8">
                     <label class="form-label">警报 API 地址</label>
-                    <input type="text" class="form-control" name="apiUrl"
+                    <input type="url" class="form-control" name="apiUrl" required
                            th:value="${config?.apiUrl}" placeholder="https://example.com/webhook">
                 </div>
                 <div class="col-md-4">
@@ -68,7 +71,8 @@
             </div>
 
             <div class="form-text mt-3">
-                请求体支持变量：${taskId}、${taskName}、${failureRate}、${failureCount}、${totalCount}
+                请求体 / URL 支持变量：${taskId}、${taskName}、${failureRate}（含 %）、${failureRateValue}（纯数字）、
+                ${failureCount}、${totalCount}、${threshold}、${checkInterval}
             </div>
         </div>
         <div class="modal-footer">

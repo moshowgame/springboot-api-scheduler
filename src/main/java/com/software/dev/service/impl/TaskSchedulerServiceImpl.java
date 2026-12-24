@@ -7,7 +7,9 @@ import com.software.dev.entity.ApiTask;
 import com.software.dev.mapper.ApiTaskMapper;
 import com.software.dev.service.ApiAssertionService;
 import com.software.dev.service.ApiResponseService;
+import com.software.dev.service.EnvVariableService;
 import com.software.dev.service.TaskSchedulerService;
+import com.software.dev.util.EnvTemplateResolver;
 import lombok.extern.slf4j.Slf4j;
 import okhttp3.*;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -44,6 +46,9 @@ public class TaskSchedulerServiceImpl implements TaskSchedulerService {
     
     @Autowired
     private ApiAssertionService apiAssertionService;
+
+    @Autowired
+    private EnvVariableService envVariableService;
     
     private final OkHttpClient httpClient;
     private final Map<String, ScheduledFuture<?>> scheduledTasks = new ConcurrentHashMap<>();
@@ -190,27 +195,41 @@ public class TaskSchedulerServiceImpl implements TaskSchedulerService {
         long startTime = System.currentTimeMillis();
         
         try {
+            // 解析环境变量占位符（${KEY}）：仅用于真正发出的请求，日志中仍保存未解析的原始模板，避免密钥泄漏
+            Map<String, String> envVariables = envVariableService.resolveEnabledValues();
+            String resolvedUrl = EnvTemplateResolver.resolve(task.getUrl(), envVariables);
+            String resolvedHeaders = EnvTemplateResolver.resolve(task.getHeaders(), envVariables);
+            String resolvedParameters = EnvTemplateResolver.resolve(task.getParameters(), envVariables);
+            // 引用了未定义/已停用的环境变量时直接失败并给出明确提示，避免把占位符原样发给上游
+            java.util.LinkedHashSet<String> missingVariables = new java.util.LinkedHashSet<>();
+            missingVariables.addAll(EnvTemplateResolver.findUnresolved(task.getUrl(), envVariables));
+            missingVariables.addAll(EnvTemplateResolver.findUnresolved(task.getHeaders(), envVariables));
+            missingVariables.addAll(EnvTemplateResolver.findUnresolved(task.getParameters(), envVariables));
+            if (!missingVariables.isEmpty()) {
+                throw new IllegalArgumentException("存在未定义或已停用的环境变量: " + String.join(", ", missingVariables));
+            }
+
             // 解析参数
             Map<String, String> params = null;
-            if (task.getParameters() != null && !task.getParameters().isEmpty()) {
+            if (resolvedParameters != null && !resolvedParameters.isEmpty()) {
                 try {
-                    params = JSON.parseObject(task.getParameters(), Map.class);
+                    params = JSON.parseObject(resolvedParameters, Map.class);
                 } catch (Exception e) {
                     log.warn("Failed to parse parameters for task: {}", task.getTaskName(), e);
                 }
             }
             
             // 构建带参数的URL（仅对GET请求）
-            String requestUrl = task.getUrl();
+            String requestUrl = resolvedUrl;
             if ("GET".equalsIgnoreCase(task.getMethod()) && params != null && !params.isEmpty()) {
-                requestUrl = buildUrlWithParams(task.getUrl(), params);
+                requestUrl = buildUrlWithParams(resolvedUrl, params);
             }
             
             Request.Builder requestBuilder = new Request.Builder().url(requestUrl);
             
             // Set method：请求体统一取 parameters 字段（JSON），与任务表单提供的 GET/POST/PUT/DELETE/PATCH 对齐
             String method = task.getMethod().toUpperCase();
-            String requestBody = task.getParameters();
+            String requestBody = resolvedParameters;
             MediaType jsonType = MediaType.parse("application/json; charset=utf-8");
             switch (method) {
                 case "GET":
@@ -237,9 +256,9 @@ public class TaskSchedulerServiceImpl implements TaskSchedulerService {
             }
             
             // Set headers
-            if (task.getHeaders() != null && !task.getHeaders().isEmpty()) {
+            if (resolvedHeaders != null && !resolvedHeaders.isEmpty()) {
                 try {
-                    Map<String, String> headers = JSON.parseObject(task.getHeaders(), Map.class);
+                    Map<String, String> headers = JSON.parseObject(resolvedHeaders, Map.class);
                     for (Map.Entry<String, String> entry : headers.entrySet()) {
                         requestBuilder.addHeader(entry.getKey(), entry.getValue());
                     }

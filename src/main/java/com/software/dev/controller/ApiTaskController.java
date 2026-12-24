@@ -113,4 +113,19 @@ public class ApiTaskController {
         response.put("message", "Task executed successfully");
         return ResponseEntity.ok(response);
     }
+
+    @PostMapping("/{id}/duplicate")
+    public ResponseEntity<Map<String, Object>> duplicateTask(@PathVariable String id) {
+        String newId = apiTaskService.duplicateTask(id);
+        Map<String, Object> response = new HashMap<>();
+        if (newId == null) {
+            response.put("code", 404);
+            response.put("message", "Task not found");
+            return ResponseEntity.status(404).body(response);
+        }
+        response.put("code", 200);
+        response.put("data", newId);
+        response.put("message", "Task duplicated successfully");
+        return ResponseEntity.ok(response);
+    }
 }

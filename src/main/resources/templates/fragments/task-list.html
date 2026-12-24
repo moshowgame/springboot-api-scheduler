@@ -96,6 +96,11 @@
                                                 th:attr="hx-post=@{'/web/tasks/' + ${task.id} + '/pause'}"
                                                 hx-target="#taskTable" hx-swap="outerHTML">⏸️ 暂停调度</button>
                                     </li>
+                                    <li>
+                                        <button type="button" class="dropdown-item"
+                                                th:attr="hx-post=@{'/web/tasks/' + ${task.id} + '/duplicate'}"
+                                                hx-target="#taskTable" hx-swap="outerHTML">📄 复制任务</button>
+                                    </li>
                                     <li th:if="${task.alertEnabled == null or !task.alertEnabled}">
                                         <button type="button" class="dropdown-item"
                                                 th:attr="hx-post=@{'/web/tasks/' + ${task.id} + '/alert/true'}"

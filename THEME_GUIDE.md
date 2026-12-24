@@ -93,7 +93,7 @@ function normalizeTheme(value) {
   1. `<head>` 主题白名单预加载脚本（设置 `data-theme` 与 `data-bs-theme`）；
   2. `themeSwitcher` 片段：下拉选择器，`$store.theme.set($event.target.value)`；
   3. `scripts` 片段：`Alpine.store('theme')`（含白名单校验）、全局 Toast、HTMX 进度条等。
-- 本项目样式引用带版本参数 `themes.css(v=3.0)`，修改样式后请递增版本号，避免浏览器使用旧缓存。
+- 本项目样式引用带版本参数 `themes.css(v=3.1)`，修改样式后请递增版本号，避免浏览器使用旧缓存。
 - 前端依赖通过 CDN 引入最新稳定版：Bootstrap 5.3.9、htmx 2.0.11、Alpine.js 3.17.6。
 - 马里奥像素字体 `Press Start 2P` 已自托管在 `static/fonts/press-start-2p-latin.woff2`（SIL OFL），
   通过 `themes.css` 的 `@font-face` 引入，不依赖 Google Fonts，离线 / 内网环境可用。
@@ -189,7 +189,7 @@ var THEMES = ['modern', 'minimal', 'ocean', 'emerald', 'sunset', 'midnight', 'ma
 4. **可选**：为个别组件补充 `[data-theme="aurora"]` 专属规则（圆角、边框、字体等），
    并在文末的 `@media` / 响应式部分确认移动端表现。
 
-5. **递增版本号**：`layout.html` 中 `themes.css(v=3.0)` 改为新版本，刷新验证。
+5. **递增版本号**：`layout.html` 中 `themes.css(v=3.1)` 改为新版本，刷新验证。
 
 6. 更新本文档的主题清单与 `README.md`。
 
@@ -231,6 +231,10 @@ var THEMES = ['modern', 'minimal', 'ocean', 'emerald', 'sunset', 'midnight', 'ma
 暗夜主题任务链：
 
 ![暗夜任务链](.review/chains-midnight.png)
+
+暗夜主题环境变量页（变量值始终显示为掩码）：
+
+![暗夜环境变量](.review/env-midnight.png)
 
 ## 8. 注意事项
 

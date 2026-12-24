@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<body>
+
+<!-- ==================== 环境变量新建 / 编辑表单 ==================== -->
+<div th:fragment="modalContent">
+    <div class="modal-header">
+        <h5 class="modal-title" th:text="${variable != null and variable.id != null} ? '编辑环境变量' : '新建环境变量'">新建环境变量</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="关闭"></button>
+    </div>
+    <form th:hx-post="@{/web/env/save}" hx-target="#envTable" hx-swap="outerHTML"
+          hx-disabled-elt="find button[type='submit']">
+        <div class="modal-body">
+            <input type="hidden" name="id" th:value="${variable?.id}">
+
+            <div class="mb-3">
+                <label class="form-label" for="envVarKey">变量名 <span class="text-danger">*</span></label>
+                <input type="text" class="form-control font-monospace" id="envVarKey" name="varKey"
+                       th:value="${variable?.varKey}" required maxlength="100"
+                       pattern="[A-Za-z_][A-Za-z0-9_]*"
+                       title="只能包含字母、数字、下划线，且不能以数字开头"
+                       placeholder="例如：API_TOKEN 或 BASE_URL" autocomplete="off">
+                <div class="form-text">在任务中用 <code>${变量名}</code> 引用，例如 <code>${API_TOKEN}</code>；区分大小写。</div>
+            </div>
+
+            <div class="mb-3">
+                <label class="form-label" for="envVarValue">变量值
+                    <span class="text-danger" th:if="${variable == null or variable.id == null}">*</span>
+                </label>
+                <input type="password" class="form-control" id="envVarValue" name="varValue"
+                       autocomplete="new-password"
+                       th:placeholder="${variable != null and variable.id != null} ? '留空则保持原值不变' : '请输入变量值'">
+                <div class="form-text">
+                    <span th:if="${variable != null and variable.id != null}">当前值已加密保存（••••••••），出于安全考虑不回显；填写新值即可覆盖。</span>
+                    <span th:if="${variable == null or variable.id == null}">值将使用 jasypt 加密后存入数据库，保存后不再回显。</span>
+                </div>
+            </div>
+
+            <div class="mb-3">
+                <label class="form-label" for="envVarDescription">描述</label>
+                <input type="text" class="form-control" id="envVarDescription" name="description"
+                       th:value="${variable?.description}" maxlength="500" placeholder="可选，例如：生产环境 API 密钥">
+            </div>
+
+            <div class="mb-2">
+                <label class="form-label" for="envVarEnabled">状态</label>
+                <select class="form-select" id="envVarEnabled" name="enabled">
+                    <option value="true" th:selected="${variable?.enabled == null or variable.enabled}">启用</option>
+                    <option value="false" th:selected="${variable?.enabled != null and !variable.enabled}">停用</option>
+                </select>
+                <div class="form-text">停用后，引用该变量的任务执行会失败，并提示环境变量未定义或已停用。</div>
+            </div>
+        </div>
+        <div class="modal-footer">
+            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+            <button type="submit" class="btn btn-primary">保存</button>
+        </div>
+    </form>
+</div>
+
+</body>
+</html>

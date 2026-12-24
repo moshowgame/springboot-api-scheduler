@@ -191,3 +191,14 @@ VALUES('45abb91a-3499-4ae6-9cf8-2bc7a62f7e62', 'TEST GET (ERROR)', 'http://local
 INSERT INTO public.api_task
 (id, task_name, url, "method", timeout, headers, parameters, cron_expression, status, description, create_time, update_time, last_execute_time, assertions, alert_enabled)
 VALUES('d9bce151-2bf9-4658-9f36-c167bfa90735', 'TEST GET', 'http://localhost:8080/demo/test?my=1', 'GET', 30000, '{"myheader":"123456"}', '{"myvalue":"123456"}', '0 */1 * * * ?', 'RUNNING', '', '2025-11-27 21:28:13.215', '2025-11-27 21:36:33.905', NULL, NULL, true);
+-- 环境变量（任务模板变量，变量值为 jasypt 加密后的密文）
+CREATE TABLE IF NOT EXISTS env_variable (
+    id varchar(50) PRIMARY KEY,
+    var_key varchar(100) NOT NULL,
+    var_value text NOT NULL,
+    description varchar(500),
+    enabled boolean NOT NULL DEFAULT true,
+    create_time timestamp DEFAULT CURRENT_TIMESTAMP,
+    update_time timestamp DEFAULT CURRENT_TIMESTAMP
+);
+CREATE UNIQUE INDEX IF NOT EXISTS uk_env_variable_key ON env_variable (var_key);

@@ -87,10 +87,20 @@ public class AlertPageController {
         if (config.getEnabled() == null) {
             config.setEnabled(true);
         }
-        boolean ok = alertService.saveAlertConfig(config);
+        String message;
+        try {
+            alertService.saveAlertConfig(config);
+            message = "警报配置保存成功";
+        } catch (IllegalArgumentException e) {
+            message = "保存失败：" + e.getMessage();
+        } catch (Exception e) {
+            message = "警报配置保存失败，请稍后重试";
+        }
         fill(model, page, size, taskName, request.getContextPath());
-        model.addAttribute("message", ok ? "警报配置保存成功" : "警报配置保存失败");
-        model.addAttribute("closeModal", true);
+        model.addAttribute("message", message);
+        boolean saved = !message.contains("失败");
+        model.addAttribute("messageType", saved ? "success" : "danger");
+        model.addAttribute("closeModal", saved);
         return "fragments/alert-list :: table";
     }
 

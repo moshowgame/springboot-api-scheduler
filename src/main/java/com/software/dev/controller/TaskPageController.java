@@ -3,6 +3,8 @@ package com.software.dev.controller;
 import com.software.dev.entity.ApiTask;
 import com.software.dev.service.AlertService;
 import com.software.dev.service.ApiTaskService;
+import com.software.dev.util.CurlParser;
+import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -54,11 +56,38 @@ public class TaskPageController {
     public String createForm(Model model) {
         ApiTask task = new ApiTask();
         task.setMethod("GET");
-        task.setTimeout(30);
+        task.setTimeout(30000);
         task.setTriggerType("CRON");
         task.setTriggerCondition("ALWAYS");
         fillFormOptions(model, task);
         return "fragments/task-form :: modalContent";
+    }
+
+    /** 打开 cURL 导入对话框 */
+    @GetMapping("/web/tasks/curl-import-form")
+    public String curlImportForm() {
+        return "fragments/curl-import :: modalContent";
+    }
+
+    /** 解析 cURL 命令并填充到新建任务表单（不直接保存） */
+    @PostMapping("/web/tasks/import-curl")
+    public String importCurl(@RequestParam(value = "curlCommand", required = false) String curlCommand,
+                             Model model,
+                             HttpServletResponse response) {
+        try {
+            ApiTask task = CurlParser.parse(curlCommand);
+            fillFormOptions(model, task);
+            model.addAttribute("task", task);
+            model.addAttribute("fromCurl", true);
+            // 成功时把新建任务表单渲染到任务表单模态框，而不是 cURL 导入框
+            response.setHeader("HX-Retarget", "#taskFormModal .modal-content");
+            response.setHeader("HX-Reswap", "innerHTML");
+            return "fragments/task-form :: modalContent";
+        } catch (IllegalArgumentException e) {
+            model.addAttribute("curlCommand", curlCommand == null ? "" : curlCommand);
+            model.addAttribute("error", e.getMessage());
+            return "fragments/curl-import :: modalContent";
+        }
     }
 
     /** 编辑任务表单 */
@@ -101,7 +130,7 @@ public class TaskPageController {
         task.setTaskName(form.getTaskName());
         task.setUrl(form.getUrl());
         task.setMethod(form.getMethod() == null || form.getMethod().isEmpty() ? "GET" : form.getMethod());
-        task.setTimeout(form.getTimeout() == null ? 30 : form.getTimeout());
+        task.setTimeout(form.getTimeout() == null || form.getTimeout() <= 0 ? 30000 : form.getTimeout());
         task.setHeaders(form.getHeaders());
         task.setParameters(form.getParameters());
         task.setCronExpression(form.getCronExpression());
@@ -151,6 +180,16 @@ public class TaskPageController {
         return renderTable(model, "任务已删除");
     }
 
+    /** 复制任务：生成一个暂停的副本（含断言复制） */
+    @PostMapping("/web/tasks/{id}/duplicate")
+    public String duplicate(@PathVariable String id, Model model) {
+        String newId = apiTaskService.duplicateTask(id);
+        if (newId == null) {
+            return renderTable(model, "复制失败：任务不存在");
+        }
+        return renderTable(model, "任务已复制（副本默认暂停，可在编辑中修改后启用）");
+    }
+
     @PostMapping("/web/tasks/{id}/alert/{enabled}")
     public String toggleAlert(@PathVariable String id, @PathVariable boolean enabled, Model model) {
         alertService.enableTaskAlert(id, enabled);
@@ -165,8 +204,8 @@ public class TaskPageController {
         if (ids != null && !ids.isEmpty()) {
             for (String id : ids) {
                 switch (action) {
-                    case "start" -> apiTaskService.startTask(id);
-                    case "pause" -> apiTaskService.pauseTask(id);
+                    case "start", "enable" -> apiTaskService.startTask(id);
+                    case "pause", "disable" -> apiTaskService.pauseTask(id);
                     case "enableAlert" -> alertService.enableTaskAlert(id, true);
                     case "disableAlert" -> alertService.enableTaskAlert(id, false);
                     case "delete" -> apiTaskService.deleteById(id);

@@ -69,8 +69,8 @@
     </div>
 
     <script th:if="${message}" th:inline="javascript">
-        window.appToast && window.appToast(/*[[${message}]]*/ '');
-        window.appCloseModal && window.appCloseModal();
+        window.appToast && window.appToast(/*[[${message}]]*/ '', /*[[${messageType}]]*/ 'success');
+        if (/*[[${closeModal}]]*/ false) { window.appCloseModal && window.appCloseModal(); }
     </script>
 </div>
 

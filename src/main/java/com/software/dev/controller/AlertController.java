@@ -37,6 +37,12 @@ public class AlertController {
                 response.put("message", "保存警报配置失败");
                 return ResponseEntity.status(500).body(response);
             }
+        } catch (IllegalArgumentException e) {
+            log.warn("警报配置校验失败: {}", e.getMessage());
+            Map<String, Object> response = new HashMap<>();
+            response.put("code", 400);
+            response.put("message", e.getMessage());
+            return ResponseEntity.badRequest().body(response);
         } catch (Exception e) {
             log.error("保存警报配置失败", e);
             Map<String, Object> response = new HashMap<>();

@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<body>
+
+<!-- ==================== 环境变量列表（HTMX 局部刷新目标） ==================== -->
+<div id="envTable" th:fragment="table">
+    <div class="card">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead>
+                <tr>
+                    <th style="width: 38px;">
+                        <input class="form-check-input" type="checkbox" id="envSelectAll" aria-label="全选环境变量">
+                    </th>
+                    <th style="width: 220px;">变量名</th>
+                    <th style="width: 160px;">变量值</th>
+                    <th>描述</th>
+                    <th style="width: 100px;">状态</th>
+                    <th style="width: 170px;">更新时间</th>
+                    <th style="width: 210px;">操作</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:if="${#lists.isEmpty(variables)}">
+                    <td colspan="7" class="text-center text-muted py-5">
+                        <div class="mb-2">🔐</div>
+                        暂无环境变量，点击右上角「新建变量」添加。
+                    </td>
+                </tr>
+                <tr th:each="v : ${variables}">
+                    <td>
+                        <input class="form-check-input env-row-check" type="checkbox" name="ids"
+                               th:value="${v.id}" th:attr="aria-label='选择环境变量 ' + ${v.varKey}">
+                    </td>
+                    <td><code class="env-key" th:text="${v.varKey}">API_TOKEN</code></td>
+                    <td><span class="secret-mask" th:text="${v.varValue}" title="已加密，仅执行时在服务端解密">••••••••</span></td>
+                    <td class="small text-muted text-break" th:text="${v.description} ?: '-'">描述</td>
+                    <td>
+                        <span class="badge bg-success" th:if="${v.enabled}">已启用</span>
+                        <span class="badge bg-secondary" th:if="${!v.enabled}">已停用</span>
+                    </td>
+                    <td class="small text-muted"
+                        th:text="${v.updateTime != null} ? ${#temporals.format(v.updateTime, 'yyyy-MM-dd HH:mm:ss')} : '-'">-</td>
+                    <td>
+                        <div class="d-flex flex-wrap gap-1">
+                            <button type="button" class="btn btn-sm btn-outline-secondary"
+                                    data-bs-toggle="modal" data-bs-target="#envFormModal"
+                                    th:attr="hx-get=@{'/web/env/' + ${v.id} + '/edit'}"
+                                    hx-target="#envFormModal .modal-content" hx-swap="innerHTML">编辑</button>
+                            <button type="button" class="btn btn-sm btn-outline-warning" th:if="${v.enabled}"
+                                    th:attr="hx-post=@{'/web/env/' + ${v.id} + '/toggle/false'}"
+                                    hx-target="#envTable" hx-swap="outerHTML">停用</button>
+                            <button type="button" class="btn btn-sm btn-outline-success" th:if="${!v.enabled}"
+                                    th:attr="hx-post=@{'/web/env/' + ${v.id} + '/toggle/true'}"
+                                    hx-target="#envTable" hx-swap="outerHTML">启用</button>
+                            <button type="button" class="btn btn-sm btn-outline-danger"
+                                    hx-confirm="确定删除该环境变量吗？引用它的任务将无法解析对应值。"
+                                    th:attr="hx-post=@{'/web/env/' + ${v.id} + '/delete'}"
+                                    hx-target="#envTable" hx-swap="outerHTML">删除</button>
+                        </div>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+        <div class="card-footer d-flex justify-content-between align-items-center flex-wrap gap-2">
+            <span class="text-muted small" th:text="'共 ' + ${#lists.size(variables)} + ' 个环境变量'">共 0 个环境变量</span>
+            <span class="text-muted small">变量值加密存储，留空编辑表示不修改原值</span>
+        </div>
+    </div>
+
+    <script th:if="${message}" th:inline="javascript">
+        window.appToast && window.appToast(/*[[${message}]]*/ '', /*[[${messageType}]]*/ 'success');
+        if (/*[[${closeModal}]]*/ false) { window.appCloseModal && window.appCloseModal(); }
+    </script>
+</div>
+
+</body>
+</html>

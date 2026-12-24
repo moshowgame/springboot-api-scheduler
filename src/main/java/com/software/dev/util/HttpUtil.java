@@ -128,6 +128,23 @@ public class HttpUtil {
      * @return 响应结果
      */
     public static String post(String url, Map<String, String> headers, String body, String contentType) {
+        return sendWithBody("POST", url, headers, body, contentType);
+    }
+
+    /**
+     * 发送PUT请求
+     * @param url 请求URL
+     * @param headers 请求头
+     * @param body 请求体
+     * @param contentType 内容类型
+     * @return 响应结果
+     */
+    public static String put(String url, Map<String, String> headers, String body, String contentType) {
+        return sendWithBody("PUT", url, headers, body, contentType);
+    }
+
+    private static String sendWithBody(String method, String url, Map<String, String> headers,
+                                       String body, String contentType) {
         try {
             Request.Builder requestBuilder = new Request.Builder().url(url);
 
@@ -140,13 +157,13 @@ public class HttpUtil {
             MediaType mediaType = MediaType.parse(contentType != null ? contentType : "application/json; charset=utf-8");
             RequestBody requestBody = RequestBody.create(body != null ? body : "", mediaType);
 
-            Request request = requestBuilder.post(requestBody).build();
+            Request request = requestBuilder.method(method, requestBody).build();
             try (Response response = httpClient.newCall(request).execute()) {
                 return response.body() != null ? response.body().string() : "";
             }
         } catch (Exception e) {
-            log.error("POST request failed, url: {}", url, e);
-            throw new RuntimeException("POST request failed", e);
+            log.error("{} request failed, url: {}", method, url, e);
+            throw new RuntimeException(method + " request failed", e);
         }
     }
 
@@ -166,6 +183,8 @@ public class HttpUtil {
             return get(url, headers, params);
         } else if ("POST".equalsIgnoreCase(method)) {
             return post(url, headers, body, contentType);
+        } else if ("PUT".equalsIgnoreCase(method)) {
+            return put(url, headers, body, contentType);
         } else {
             throw new IllegalArgumentException("Unsupported HTTP method: " + method);
         }
